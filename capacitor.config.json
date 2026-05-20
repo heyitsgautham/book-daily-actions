@@ -3,7 +3,6 @@
   "appName": "DailyPage",
   "webDir": "public-mobile",
   "android": {
-    "allowMixedContent": true,
     "backgroundColor": "#F5EFE3"
   },
   "plugins": {

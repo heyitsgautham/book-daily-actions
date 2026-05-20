@@ -17,6 +17,27 @@ const ROUTINE_KEY = 'dailypage:routine:v2';
 const listeners = new Set();
 let books = loadBooks();
 
+// One-shot backfill: any indexed book whose title matches a bundled cover
+// gets its coverUrl swapped to the local asset. Idempotent.
+(function backfillCovers() {
+  const BUNDLED = {
+    'atomic habits': 'assets/covers/atomic-habits.jpg',
+    'deep work': 'assets/covers/deep-work.jpg',
+    'how to win friends and influence people': 'assets/covers/how-to-win-friends.jpg',
+    'the 48 laws of power': 'assets/covers/48-laws-of-power.jpg',
+    '48 laws of power': 'assets/covers/48-laws-of-power.jpg',
+    'the art of war': 'assets/covers/art-of-war.jpg',
+    'art of war': 'assets/covers/art-of-war.jpg',
+  };
+  const norm = (t) => String(t || '').toLowerCase().replace(/[^\w\s]/g, '').replace(/\s+/g, ' ').trim();
+  let dirty = false;
+  for (const b of books) {
+    const bundled = BUNDLED[norm(b.title)];
+    if (bundled && b.coverUrl !== bundled) { b.coverUrl = bundled; dirty = true; }
+  }
+  if (dirty) saveBooks(books);
+})();
+
 function emit() { for (const fn of listeners) fn(); }
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
