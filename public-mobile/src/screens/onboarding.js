@@ -160,13 +160,12 @@ export function mountOnboarding({ onDone }) {
           <ul class="onb-list">
             ${books.map(b => {
               const on = state.selected.has(b.slug);
-              const sizeKB = Math.round(b.sizeBytes / 1024);
               return `
                 <li class="onb-row ${on ? 'is-on' : ''}" data-slug="${b.slug}">
                   <div class="onb-cover" style="background-image:url('${b.coverPath}')"></div>
                   <div class="onb-meta">
                     <div class="onb-title">${escapeHtml(b.title)}</div>
-                    <div class="onb-author">${escapeHtml(b.author)} · ${b.chunkCount} passages · ${(sizeKB / 1024).toFixed(1)}MB</div>
+                    <div class="onb-author">${escapeHtml(b.author)} · ${b.chunkCount} passages</div>
                   </div>
                   <div class="onb-check" aria-checked="${on}">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>

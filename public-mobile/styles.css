@@ -683,7 +683,7 @@ body.kb-open .tabbar { transform: translateY(110%); }
   border-radius: var(--r-md); padding: 14px 14px 12px;
   position: relative; transition: opacity .2s var(--ease-ios);
 }
-.plan-item.pi-done   { opacity: .55; background: #efeae0; }
+.plan-item.pi-done   { opacity: .55; background: color-mix(in srgb, var(--surface-elev) 86%, var(--success) 14%); }
 .plan-item.pi-skipped { opacity: .45; }
 .plan-item.pi-postponed { opacity: .65; border-style: dashed; }
 .plan-item.is-regen { opacity: .4; pointer-events: none; }
