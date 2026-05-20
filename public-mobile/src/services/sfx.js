@@ -68,6 +68,16 @@ const RECIPES = {
     tone({ freq: 280, dur: 0.13, type: 'square', gain: 0.08, delay: 0.09 });
   },
   page:    () => noiseBurst({ dur: 0.18, gain: 0.06, cutoff: 1400 }),
+  // Plan-item action SFX. See docs/research/SFX.md.
+  skip:    () => tone({ freq: 880, dur: 0.09, type: 'sine', gain: 0.08, glide: -360 }),
+  postpone:() => {
+    tone({ freq: 660, dur: 0.05, type: 'triangle', gain: 0.09 });
+    tone({ freq: 780, dur: 0.05, type: 'sine',     gain: 0.09, delay: 0.04 });
+  },
+  regen:   () => {
+    tone({ freq: 540, dur: 0.06, type: 'sine', gain: 0.08, glide: 280 });
+    tone({ freq: 720, dur: 0.06, type: 'sine', gain: 0.08, glide: 320, delay: 0.05 });
+  },
 };
 
 export function playSfx(name) {

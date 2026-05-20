@@ -38,7 +38,7 @@ Why synthesis vs sample files:
 ### File: `public-mobile/src/services/sfx.js`
 
 Exports:
-- `playSfx(name)` — fire-and-forget. `name` ∈ `tap | tab | success | error | page | toggle`.
+- `playSfx(name)` — fire-and-forget. `name` ∈ `tap | tab | success | error | page | toggle | skip | postpone | regen`.
 - `setSfxEnabled(bool)` — toggle + persist.
 - `isSfxEnabled()` — read current setting.
 
@@ -56,6 +56,13 @@ Lazy AudioContext init on first user gesture (browser autoplay rule). All sounds
 | PDF extracted                  | `success`  | `add.js` after addBook resolves      |
 | Error / failed extract         | `error`    | `add.js` catch block                 |
 | Sounds toggle ON               | `toggle`   | `profile.js`                         |
+| Theme switch                   | `toggle`   | `profile.js`                         |
+| Onboarding step advance        | `tab`      | `onboarding.js`                      |
+| Book selected (picker)         | `tap`      | `onboarding.js`                      |
+| Seed import success            | `success`  | `onboarding.js` after addSeedBook    |
+| Plan item — skip               | `skip`     | `today.js` skip button               |
+| Plan item — postpone           | `postpone` | `today.js` postpone button           |
+| Plan item — regen              | `regen`    | `today.js` regen button              |
 
 Haptics already wired in parallel — sound and haptic for the same event reinforce each other.
 

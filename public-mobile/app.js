@@ -10,10 +10,13 @@ import { AddScreen } from './src/screens/add.js';
 import { StatsScreen } from './src/screens/stats.js';
 import { ProfileScreen } from './src/screens/profile.js';
 import { BookDetailScreen } from './src/screens/bookDetail.js';
+import { mountOnboarding, isOnboarded } from './src/screens/onboarding.js';
+import { applyTheme } from './src/services/theme.js';
 
 const TABS = ['today', 'library', 'add', 'stats', 'profile'];
 
 function boot() {
+  applyTheme();
   rollupYesterdayIfNeeded();
   const host = document.getElementById('screen-host');
   const ctx = {};
@@ -42,6 +45,14 @@ function boot() {
   tabbar.setActive('today');
 
   initNative(nav);
+
+  if (!isOnboarded()) {
+    mountOnboarding({
+      onDone: ({ jumpTo }) => {
+        if (jumpTo && TABS.includes(jumpTo)) nav.switchTab(jumpTo);
+      },
+    });
+  }
 }
 
 function initNative(nav) {
