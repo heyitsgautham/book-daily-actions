@@ -16,14 +16,13 @@ Passage:"""
 `);
 
 const SYSTEM_RULES = (
-`You curate 5 specific actions the user can do TODAY, drawn from passages of books they have read.
+`You turn book passages into 5 specific actions the user can do TODAY.
 Rules:
-- Output EXACTLY 5 items.
-- Each item must be a single sentence, imperative, second-person ("you"), <= 22 words.
-- Each item MUST cite a passage from the provided Sources by its source_id.
-- Pick passages spanning at least 2 different books when possible.
-- Prefer concrete behaviors over abstractions ("text one old friend" not "be social").
-- Match the spirit of the user's today routine.`
+- Output EXACTLY 5 items in the same order as the Required source_ids.
+- For each Required source_id, write ONE action sentence inspired by that passage.
+- Each action: single sentence, imperative, second-person ("you"), <= 22 words.
+- Concrete behaviors over abstractions ("text one old friend" not "be social").
+- Tie each action loosely to the user's today routine, but stay faithful to the passage.`
 );
 
 const SCHEMA = {
@@ -62,22 +61,82 @@ export async function buildDailyPlan({
     || 'Mix it up — surprise me with a varied set of practical actions.';
   const passage = await hydePassage(transcript);
   const queryVec = await embedOne(passage, 'RETRIEVAL_QUERY');
-  const allTop = await cosineTopK(queryVec, k + excludeChunkIds.size, scopeBookIds);
-  const filtered = allTop.filter(c => !excludeChunkIds.has(c.id)).slice(0, k);
+
+  // Per-book top-K — single book often dominates global retrieval (Deep Work
+  // is a routine/focus book whose every chunk outscores other books' top hits
+  // on a "deep work" routine query). Query each book independently to
+  // guarantee every book contributes its best passages.
+  const MIN_SCORE = 0.55;
+  const isBoilerplate = (t) => {
+    const s = (t || '').toLowerCase();
+    return /project gutenberg|etext|public domain|table of contents|copyright \d{4}|all rights reserved|isbn|library of congress/i.test(s)
+      || /[^a-z0-9\s\.,;:'"\-?!()\[\]]{4,}/i.test(s); // garbled OCR (4+ weird chars in a row)
+  };
+  const allBookIds = scopeBookIds && scopeBookIds.length
+    ? scopeBookIds
+    : Array.from(new Set((await cosineTopK(queryVec, 1)).map(c => c.bookId)));
+  const PER_BOOK = Math.max(6, Math.ceil(k / Math.max(1, allBookIds.length)) + 3);
+  const perBookResults = await Promise.all(
+    allBookIds.map(bid => cosineTopK(queryVec, PER_BOOK + excludeChunkIds.size + 10, [bid]))
+  );
+  const buckets = new Map();
+  for (let i = 0; i < allBookIds.length; i++) {
+    const bid = allBookIds[i];
+    const chunks = perBookResults[i]
+      .filter(c => !excludeChunkIds.has(c.id))
+      .filter(c => c.score >= MIN_SCORE)
+      .filter(c => !isBoilerplate(c.text))
+      .slice(0, PER_BOOK);
+    if (chunks.length) buckets.set(bid, chunks);
+  }
+  // Sort book order by their #1 candidate's score (best book first).
+  const bookIds = [...buckets.keys()];
+  bookIds.sort((a, b) => (buckets.get(b)[0]?.score || 0) - (buckets.get(a)[0]?.score || 0));
+  // Round-robin: rank-0 from each book, then rank-1, etc., until we have k.
+  const filtered = [];
+  for (let rank = 0; filtered.length < k; rank++) {
+    let advanced = false;
+    for (const bid of bookIds) {
+      const c = buckets.get(bid)[rank];
+      if (!c) continue;
+      filtered.push(c);
+      advanced = true;
+      if (filtered.length >= k) break;
+    }
+    if (!advanced) break;
+  }
 
   if (filtered.length === 0) {
     throw new Error('No book chunks available. Add a book first.');
   }
 
-  const sources = filtered.map((c, i) => ({
-    sid: i + 1,
-    chunk: c,
-  }));
+  // Pre-pick the `count` chunks to use (one per book, round-robin across books),
+  // so the LLM only writes the action text. This GUARANTEES book diversity.
+  const picksByBook = new Map();
+  const required = [];
+  // Walk the round-robin filtered list in order — first chunk of each new book first.
+  for (const c of filtered) {
+    if (picksByBook.has(c.bookId)) continue;
+    picksByBook.set(c.bookId, c);
+    required.push(c);
+    if (required.length >= count) break;
+  }
+  // If we have fewer books than `count`, allow second picks per book.
+  if (required.length < count) {
+    for (const c of filtered) {
+      if (required.includes(c)) continue;
+      required.push(c);
+      if (required.length >= count) break;
+    }
+  }
+
+  const sources = required.map((c, i) => ({ sid: i + 1, chunk: c }));
 
   const sourceBlock = sources.map(s =>
     `[${s.sid}] (p.${s.chunk.page}) "${s.chunk.text.replace(/"/g, "'").slice(0, 480)}"`
   ).join('\n');
 
+  const requiredIds = sources.map(s => s.sid).join(', ');
   const userPrompt = (
 `${SYSTEM_RULES}
 
@@ -86,12 +145,16 @@ Today's routine: ${transcript}
 Sources:
 ${sourceBlock}
 
-Return JSON: { items: [{ action, source_id }] }. Exactly ${count} items.`
+Required source_ids in order: ${requiredIds}
+
+Return JSON: { items: [{ action, source_id }] }. Exactly ${count} items, one per Required source_id, in that order.`
   );
 
-  const raw = await generateJson(userPrompt, SCHEMA, { temperature: 0.7, maxTokens: 800 });
-  const items = (raw.items || []).slice(0, count).map((it, i) => {
-    const src = sources.find(s => s.sid === Number(it.source_id)) || sources[i % sources.length];
+  const raw = await generateJson(userPrompt, SCHEMA, { temperature: 0.7, maxTokens: 1200 });
+  const llmItems = raw.items || [];
+  // Align by position to `sources` so we always end up with one per Required source.
+  const items = sources.slice(0, count).map((src, i) => {
+    const it = llmItems[i] || {};
     return {
       action: String(it.action || '').trim(),
       chunkId: src.chunk.id,

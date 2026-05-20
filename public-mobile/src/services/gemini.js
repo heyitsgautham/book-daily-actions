@@ -3,7 +3,9 @@
 //   embed:    POST /v1beta/models/gemini-embedding-001:batchEmbedContents
 //   generate: POST /v1beta/models/gemini-2.5-flash:generateContent
 
-const BASE = 'https://generativelanguage.googleapis.com/v1beta';
+const DEFAULT_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+const BASE_OVERRIDE_KEY = 'dailypage:gemini-base';
+const BASE = () => localStorage.getItem(BASE_OVERRIDE_KEY) || DEFAULT_BASE;
 const KEY_STORE = 'dailypage:gemini:v1';
 const EMBED_MODEL = 'gemini-embedding-001';
 const GEN_MODEL = 'gemini-2.5-flash';
@@ -28,7 +30,7 @@ function requireKey() {
 
 async function postJson(path, body) {
   const key = requireKey();
-  const res = await fetch(`${BASE}${path}?key=${encodeURIComponent(key)}`, {
+  const res = await fetch(`${BASE()}${path}?key=${encodeURIComponent(key)}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
