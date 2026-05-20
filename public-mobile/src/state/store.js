@@ -10,6 +10,7 @@ import { embedBatch, hasApiKey } from '../services/gemini.js';
 import { putChunks, deleteByBook, countByBook } from '../services/vectorStore.js';
 import { buildDailyPlan } from '../services/rag.js';
 import { fetchCoverUrl } from '../services/covers.js';
+import { listSeeds, loadSeed } from '../services/seeds.js';
 
 const PLAN_KEY = 'dailypage:plan:v2';
 const ROUTINE_KEY = 'dailypage:routine:v2';
@@ -243,6 +244,35 @@ export async function addBook(file, titleInput, authorInput, onProgress) {
     chunks: chunks.length,
     coverUrl,
     indexed: true,
+    addedAt: new Date().toISOString(),
+  };
+  books = [book, ...books];
+  saveBooks(books);
+  onProgress?.({ phase: 'done', pct: 1 });
+  emit();
+  return book;
+}
+
+// Install a prebuilt seed book — no Gemini call. Idempotent on slug.
+export async function addSeedBook(slug, onProgress) {
+  if (books.some(b => b.seedSlug === slug)) return books.find(b => b.seedSlug === slug);
+  onProgress?.({ phase: 'fetch', pct: 0 });
+  const manifest = await listSeeds();
+  const meta = manifest.books.find(b => b.slug === slug);
+  if (!meta) throw new Error(`Unknown seed: ${slug}`);
+  const seed = await loadSeed(meta.seedPath, manifest.dim);
+  onProgress?.({ phase: 'index', pct: 0.5 });
+  const bookId = uuid();
+  await putChunks(bookId, seed.chunks, seed.vectors);
+  const book = {
+    id: bookId,
+    title: seed.title,
+    author: seed.author,
+    pages: seed.pages,
+    chunks: seed.chunks.length,
+    coverUrl: seed.coverPath,
+    indexed: true,
+    seedSlug: slug,
     addedAt: new Date().toISOString(),
   };
   books = [book, ...books];
