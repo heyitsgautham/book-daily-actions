@@ -1,0 +1,48 @@
+# macOS
+.DS_Store
+._*
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-error.log*
+.npm/
+
+# Environment / secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Server runtime data
+uploads/*.pdf
+data/*.json
+!data/.gitkeep
+
+# QA / dev artifacts
+.test-shots/
+DailyPage.apk
+*.apk
+
+# Capacitor / Android build output (build scripts are kept)
+android/app/build/
+android/build/
+android/.gradle/
+android/captures/
+android/local.properties
+android/app/release/
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/.idea/
+
+# Xcode / iOS (if added later)
+ios/App/build/
+ios/App/Pods/
+ios/DerivedData/
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo

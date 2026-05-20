@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DailyPage — Read less. Try more.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='10' fill='%23C8551E'/><text x='50%25' y='58%25' font-family='Georgia' font-size='42' fill='%23F5EFE3' text-anchor='middle' font-style='italic'>D</text></svg>">
+</head>
+<body>
+<div class="grain"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">D</span>
+    <span class="brand-name">DailyPage</span>
+  </div>
+  <nav class="nav">
+    <a href="#today" class="nav-link" data-route="today">Today</a>
+    <a href="#shelf" class="nav-link" data-route="shelf">Shelf</a>
+    <a href="#upload" class="nav-link" data-route="upload">New book</a>
+  </nav>
+  <div class="stats-pill" id="stats-pill">—</div>
+</header>
+
+<main class="container">
+
+  <!-- HERO -->
+  <section class="hero" id="hero">
+    <div class="hero-text">
+      <div class="eyebrow">No. 01 · A reading practice</div>
+      <h1 class="hero-title">Read less.<br><em>Try more.</em></h1>
+      <p class="hero-sub">
+        Drop in a book. We pull out <strong>five things you can actually do</strong> —
+        and serve one a day, like a daily page from your own commonplace book.
+      </p>
+      <div class="hero-cta">
+        <a href="#upload" class="btn btn-primary">Add a book</a>
+        <a href="#today" class="btn btn-ghost">See today’s page →</a>
+      </div>
+    </div>
+    <aside class="hero-card">
+      <div class="hero-card-head">
+        <span class="dot"></span> Today's page
+      </div>
+      <div class="hero-card-body" id="hero-today">
+        <p class="muted">Upload a book to see your first daily action.</p>
+      </div>
+    </aside>
+  </section>
+
+  <!-- TODAY -->
+  <section class="block" id="today">
+    <div class="block-head">
+      <h2>Today's page</h2>
+      <span class="date" id="today-date"></span>
+    </div>
+    <article class="page-card" id="today-card">
+      <div class="empty muted">Nothing on your shelf yet. Add a book below to get your first page.</div>
+    </article>
+  </section>
+
+  <!-- SHELF -->
+  <section class="block" id="shelf">
+    <div class="block-head">
+      <h2>Your shelf</h2>
+      <span class="muted" id="shelf-count">0 books</span>
+    </div>
+    <div class="shelf-grid" id="shelf-grid">
+      <div class="empty-shelf muted">Books you add will appear here as little spines on the shelf.</div>
+    </div>
+  </section>
+
+  <!-- BOOK DETAIL (hidden until selected) -->
+  <section class="block hidden" id="book-detail">
+    <div class="block-head">
+      <h2 id="bd-title">Book</h2>
+      <button class="link-btn" id="bd-close">← back to shelf</button>
+    </div>
+    <div class="book-meta" id="bd-meta"></div>
+    <ol class="actions-list" id="bd-actions"></ol>
+  </section>
+
+  <!-- UPLOAD -->
+  <section class="block" id="upload">
+    <div class="block-head">
+      <h2>Add a book</h2>
+      <span class="muted">PDF · up to 50&nbsp;MB</span>
+    </div>
+    <form class="upload-card" id="upload-form" autocomplete="off">
+      <label for="pdf-input" class="dropzone" id="dropzone">
+        <div class="dz-icon">
+          <svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true">
+            <rect x="12" y="6" width="32" height="42" rx="2" fill="#F5EFE3" stroke="#1B1A17" stroke-width="2"/>
+            <rect x="18" y="12" width="32" height="42" rx="2" fill="#FBF6EA" stroke="#1B1A17" stroke-width="2"/>
+            <line x1="24" y1="22" x2="44" y2="22" stroke="#1B1A17" stroke-width="2"/>
+            <line x1="24" y1="30" x2="44" y2="30" stroke="#1B1A17" stroke-width="2"/>
+            <line x1="24" y1="38" x2="38" y2="38" stroke="#1B1A17" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="dz-text">
+          <strong>Drop a PDF here</strong>
+          <span>or click to choose a file</span>
+        </div>
+        <input id="pdf-input" type="file" accept="application/pdf" hidden />
+      </label>
+      <div class="upload-side">
+        <label class="field">
+          <span>Title <em class="opt">(optional)</em></span>
+          <input id="in-title" type="text" placeholder="e.g. Atomic Habits" />
+        </label>
+        <label class="field">
+          <span>Author <em class="opt">(optional)</em></span>
+          <input id="in-author" type="text" placeholder="e.g. James Clear" />
+        </label>
+        <button class="btn btn-primary btn-full" id="upload-btn" type="submit" disabled>
+          <span class="btn-label">Extract 5 actions</span>
+          <span class="btn-spinner" hidden></span>
+        </button>
+        <p class="hint muted">We read your PDF locally on this machine — nothing leaves your laptop.</p>
+      </div>
+    </form>
+    <div class="toast" id="toast" hidden></div>
+  </section>
+
+  <footer class="footer">
+    <div class="foot-stat"><span class="num" id="f-books">0</span><span class="lbl">books</span></div>
+    <div class="foot-stat"><span class="num" id="f-tried">0</span><span class="lbl">actions tried</span></div>
+    <div class="foot-stat"><span class="num" id="f-days">0</span><span class="lbl">days active</span></div>
+    <div class="foot-stat"><span class="num" id="f-total">0</span><span class="lbl">in your queue</span></div>
+  </footer>
+</main>
+
+<script src="/app.js"></script>
+</body>
+</html>

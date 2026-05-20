@@ -1,0 +1,21 @@
+{
+  "appId": "com.dailypage.app",
+  "appName": "DailyPage",
+  "webDir": "public-mobile",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#F5EFE3"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "backgroundColor": "#F5EFE3",
+      "androidSplashResourceName": "splash",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "LIGHT",
+      "backgroundColor": "#F5EFE3"
+    }
+  }
+}
