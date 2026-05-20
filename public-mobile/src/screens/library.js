@@ -20,7 +20,7 @@ export function LibraryScreen(_props, ctx) {
         <div class="empty-state">
           <div class="es-ic">📚</div>
           <h3>No books yet</h3>
-          <p>Books you add show up here. Open one to see its five actions.</p>
+          <p>Books you add show up here. Open one to see what's indexed.</p>
           <button class="cta-md" id="lib-add">Add a book</button>
         </div>`;
       scroll.querySelector('#lib-add').addEventListener('click', () => ctx.nav.switchTab('add'));

@@ -1,243 +1,249 @@
-// Central app state with pub/sub.
-// Adds: seed on first run, day-state (carryover/skip/regen), routine themes.
-import { loadBooks, saveBooks, uuid } from '../services/storage.js';
-import { readPdfText } from '../services/pdf.js';
-import { extractActions, guessTitle } from '../services/extract.js';
-import { STARTER_BOOKS } from '../services/seed.js';
+// Central app state with pub/sub. RAG era.
+// - Books carry { id, title, author, pages, coverUrl, indexed }
+// - Daily plan = 5 items, each grounded in a stored chunk.
+// - Routine = { date, transcript } collected via voice on morning open.
 
-const TODAY_KEY = 'dailypage:today:v1';
-const ROUTINE_KEY = 'dailypage:routine:v1';
-const SEED_KEY = 'dailypage:seeded:v1';
+import { loadBooks, saveBooks, uuid } from '../services/storage.js';
+import { readPdfPages, guessTitle } from '../services/pdf.js';
+import { chunkPages } from '../services/chunker.js';
+import { embedBatch, hasApiKey } from '../services/gemini.js';
+import { putChunks, deleteByBook, countByBook } from '../services/vectorStore.js';
+import { buildDailyPlan } from '../services/rag.js';
+import { fetchCoverUrl } from '../services/covers.js';
+
+const PLAN_KEY = 'dailypage:plan:v2';
+const ROUTINE_KEY = 'dailypage:routine:v2';
 
 const listeners = new Set();
 let books = loadBooks();
-
-// ---- one-time seed --------------------------------------------------------
-function seedIfNeeded() {
-  if (localStorage.getItem(SEED_KEY)) return;
-  // Only seed if library is empty — avoid clobbering returning users' books.
-  if (books.length === 0) {
-    const now = new Date().toISOString();
-    books = STARTER_BOOKS.map(sb => ({
-      id: uuid(),
-      title: sb.title,
-      author: sb.author,
-      pages: sb.pages,
-      uploadedAt: now,
-      seedKey: sb.seedKey,
-      actions: sb.actions.map((a, i) => ({
-        id: uuid(),
-        text: a.text,
-        themes: a.themes || [],
-        position: i,
-        tried: false,
-        triedDates: [],
-      })),
-    }));
-    saveBooks(books);
-  }
-  localStorage.setItem(SEED_KEY, '1');
-}
-seedIfNeeded();
 
 function emit() { for (const fn of listeners) fn(); }
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
 export function getBooks() { return books; }
 export function getBook(id) { return books.find(b => b.id === id) || null; }
+export function hasIndexedBooks() { return books.some(b => b.indexed); }
 
-// ---- routine / themes -----------------------------------------------------
+// ---- routine --------------------------------------------------------------
+function todayISO() { return new Date().toISOString().slice(0, 10); }
+
 export function getRoutine() {
-  try { return JSON.parse(localStorage.getItem(ROUTINE_KEY)) || null; } catch { return null; }
+  try {
+    const r = JSON.parse(localStorage.getItem(ROUTINE_KEY));
+    if (!r || r.date !== todayISO()) return null;
+    return r;
+  } catch { return null; }
 }
-export function setRoutine(themes, transcript) {
-  const r = { date: todayISO(), themes, transcript };
+export function setRoutine(transcript) {
+  const r = { date: todayISO(), transcript: String(transcript || '').trim() };
   localStorage.setItem(ROUTINE_KEY, JSON.stringify(r));
-  // Clear today's pick so it re-curates against the new routine.
-  localStorage.removeItem(TODAY_KEY);
+  localStorage.removeItem(PLAN_KEY); // re-generate plan for today
   emit();
   return r;
 }
 export function clearRoutine() {
   localStorage.removeItem(ROUTINE_KEY);
-  localStorage.removeItem(TODAY_KEY);
   emit();
 }
 
-// ---- today selection ------------------------------------------------------
-function todayISO() { return new Date().toISOString().slice(0, 10); }
-
-function allActionRefs(filterFn) {
-  const refs = [];
-  for (const b of books) for (const a of b.actions) {
-    if (!filterFn || filterFn(b, a)) refs.push({ bookId: b.id, actionId: a.id });
-  }
-  return refs;
+// ---- plan -----------------------------------------------------------------
+function loadPlan() {
+  try { return JSON.parse(localStorage.getItem(PLAN_KEY)) || null; } catch { return null; }
 }
+function savePlan(p) { localStorage.setItem(PLAN_KEY, JSON.stringify(p)); }
 
-function resolveRef(ref) {
-  if (!ref) return null;
-  const book = getBook(ref.bookId);
-  if (!book) return null;
-  const action = book.actions.find(a => a.id === ref.actionId);
-  if (!action) return null;
-  return { book: { id: book.id, title: book.title, author: book.author }, action };
-}
-
-function pickByThemes(routine, excludeIds = new Set()) {
-  const themed = routine && routine.themes && routine.themes.length
-    ? routine.themes : null;
-
-  // Build pool: actions not already done today
+// Returns the current plan if today's; otherwise carries over any postponed items
+// from yesterday into a new shell with status='postponed' and date=today.
+export function getPlanShell() {
   const today = todayISO();
-  const pool = allActionRefs((b, a) => !excludeIds.has(a.id))
-    .map(ref => {
-      const { book, action } = resolveRef(ref);
-      let score = 0;
-      if (themed && action.themes) {
-        for (const t of themed) if (action.themes.includes(t)) score += 5;
-      }
-      // De-prioritize ones already tried today
-      if ((action.triedDates || []).includes(today)) score -= 10;
-      // Slight novelty bonus for never-tried
-      if (!action.tried) score += 1;
-      return { ref, score, action };
-    });
-
-  if (!pool.length) return null;
-
-  // Top score band → deterministic pick by day-of-year for stability across reloads.
-  pool.sort((a, b) => b.score - a.score);
-  const top = pool[0].score;
-  const band = pool.filter(p => p.score === top);
-  const now = new Date();
-  const doy = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
-  return band[doy % band.length].ref;
-}
-
-function loadDayState() {
-  try { return JSON.parse(localStorage.getItem(TODAY_KEY)) || null; } catch { return null; }
-}
-function saveDayState(s) { localStorage.setItem(TODAY_KEY, JSON.stringify(s)); }
-
-export function getToday() {
-  if (!books.length) return null;
-  const today = todayISO();
-  const routine = getRoutine();
-  let state = loadDayState();
-
-  // Carryover: if last shown day is past, and action wasn't tried that day, keep it.
-  if (state && state.date !== today && state.ref) {
-    const r = resolveRef(state.ref);
-    const triedThen = r && (r.action.triedDates || []).includes(state.date);
-    if (r && !triedThen) {
-      state = { date: today, ref: state.ref, skipped: [], carriedFrom: state.date };
-      saveDayState(state);
-    } else {
-      state = null;
+  const p = loadPlan();
+  if (p && p.date === today) return p;
+  if (p && p.date !== today) {
+    const carried = (p.items || [])
+      .filter(it => it.status === 'postponed' && (it.postponeCount || 0) < 2)
+      .map(it => ({ ...it, status: 'pending', carried: true, postponeCount: (it.postponeCount || 0) + 1 }));
+    if (carried.length) {
+      const shell = { date: today, items: carried, transcript: '' };
+      savePlan(shell);
+      return shell;
     }
   }
-
-  if (!state || state.date !== today) {
-    const excluded = new Set();
-    const ref = pickByThemes(routine, excluded);
-    if (!ref) return null;
-    state = { date: today, ref, skipped: [] };
-    saveDayState(state);
-  }
-
-  const r = resolveRef(state.ref);
-  if (!r) return null;
-  const now = new Date();
-  const doy = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
-  return {
-    ...r,
-    dayOfYear: doy,
-    routine,
-    carriedFrom: state.carriedFrom || null,
-  };
+  return null;
 }
 
-export function regenerateToday() {
-  const state = loadDayState() || { date: todayISO(), skipped: [] };
-  const excluded = new Set(state.skipped || []);
-  if (state.ref) excluded.add(state.ref.actionId);
+export async function generateTodayPlan({ surprise = false } = {}) {
+  if (!hasApiKey()) throw new Error('Gemini API key not set. Open Profile → Settings.');
+  if (!hasIndexedBooks()) throw new Error('No indexed books yet. Add a book first.');
+
   const routine = getRoutine();
-  const ref = pickByThemes(routine, excluded);
-  if (!ref) return null;
-  const next = { date: todayISO(), ref, skipped: state.skipped || [] };
-  saveDayState(next);
+  const transcript = surprise ? '' : (routine?.transcript || '');
+  const shell = getPlanShell();
+  const carried = shell?.items?.filter(it => it.carried) || [];
+  const remaining = 5 - carried.length;
+
+  if (remaining <= 0) {
+    return shell;
+  }
+  const scope = books.filter(b => b.indexed).map(b => b.id);
+  const built = await buildDailyPlan({
+    routineTranscript: transcript,
+    scopeBookIds: scope,
+    count: remaining,
+  });
+
+  const fresh = built.items.map(it => ({
+    id: uuid(),
+    action: it.action,
+    bookId: it.bookId,
+    page: it.page,
+    chunkId: it.chunkId,
+    sourceQuote: it.sourceQuote,
+    status: 'pending',
+    postponeCount: 0,
+  }));
+
+  const plan = {
+    date: todayISO(),
+    transcript: built.transcript,
+    items: [...carried, ...fresh],
+  };
+  savePlan(plan);
   emit();
-  return resolveRef(ref);
+  return plan;
 }
 
-export function skipToday() {
-  const state = loadDayState() || { date: todayISO(), skipped: [] };
-  if (state.ref) {
-    state.skipped = Array.from(new Set([...(state.skipped || []), state.ref.actionId]));
-  }
-  saveDayState(state);
-  return regenerateToday();
+export function setPlanItemStatus(itemId, status) {
+  const plan = loadPlan();
+  if (!plan) return;
+  const it = plan.items.find(x => x.id === itemId);
+  if (!it) return;
+  it.status = status;
+  savePlan(plan);
+  emit();
+}
+
+export async function regenPlanItem(itemId) {
+  if (!hasApiKey()) throw new Error('Gemini API key not set.');
+  const plan = loadPlan();
+  if (!plan) return;
+  const it = plan.items.find(x => x.id === itemId);
+  if (!it) return;
+  const exclude = new Set(plan.items.map(x => x.chunkId).filter(Boolean));
+  const built = await buildDailyPlan({
+    routineTranscript: plan.transcript,
+    scopeBookIds: books.filter(b => b.indexed).map(b => b.id),
+    excludeChunkIds: exclude,
+    count: 1,
+  });
+  const fresh = built.items[0];
+  if (!fresh) return;
+  Object.assign(it, {
+    action: fresh.action,
+    bookId: fresh.bookId,
+    page: fresh.page,
+    chunkId: fresh.chunkId,
+    sourceQuote: fresh.sourceQuote,
+    status: 'pending',
+  });
+  savePlan(plan);
+  emit();
 }
 
 // ---- stats ----------------------------------------------------------------
 export function getStats() {
-  let total = 0, tried = 0, sessions = 0;
-  const days = new Set();
-  for (const b of books) for (const a of b.actions) {
-    total++;
-    if (a.tried) tried++;
-    for (const d of a.triedDates || []) { sessions++; days.add(d); }
+  const indexedBooks = books.filter(b => b.indexed).length;
+  // Walk all stored plans? We only keep today's. Use a rolling counter instead.
+  const log = JSON.parse(localStorage.getItem('dailypage:log:v1') || '{}');
+  let done = 0, skipped = 0, postponed = 0;
+  for (const k of Object.keys(log)) {
+    done += log[k].done || 0;
+    skipped += log[k].skipped || 0;
+    postponed += log[k].postponed || 0;
   }
-  return { books: books.length, total, tried, sessions, daysActive: days.size };
+  // Also fold in today's pending plan
+  const p = loadPlan();
+  if (p) {
+    for (const it of p.items) {
+      if (it.status === 'done') done++;
+      else if (it.status === 'skipped') skipped++;
+      else if (it.status === 'postponed') postponed++;
+    }
+  }
+  return { books: indexedBooks, done, skipped, postponed, daysActive: Object.keys(log).length };
 }
 
-// ---- mutations ------------------------------------------------------------
-export async function addBook(file, titleInput, authorInput) {
-  const { text, numpages } = await readPdfText(file);
-  const actions = extractActions(text || '');
-  if (!actions.length) throw new Error('Could not extract actions from this PDF.');
-  const title = (titleInput && titleInput.trim()) || guessTitle(file.name, text);
+// Persist counters when leaving a day. Called by app boot when we detect a day rollover.
+export function rollupYesterdayIfNeeded() {
+  const p = loadPlan();
+  if (!p || p.date === todayISO()) return;
+  const log = JSON.parse(localStorage.getItem('dailypage:log:v1') || '{}');
+  const bucket = { done: 0, skipped: 0, postponed: 0 };
+  for (const it of p.items) {
+    if (it.status === 'done') bucket.done++;
+    else if (it.status === 'skipped') bucket.skipped++;
+    else if (it.status === 'postponed') bucket.postponed++;
+  }
+  log[p.date] = bucket;
+  localStorage.setItem('dailypage:log:v1', JSON.stringify(log));
+}
+
+// ---- book mutations -------------------------------------------------------
+export async function addBook(file, titleInput, authorInput, onProgress) {
+  if (!hasApiKey()) throw new Error('Gemini API key not set. Open Profile → Settings.');
+  onProgress?.({ phase: 'read', pct: 0 });
+  const { pages, numpages } = await readPdfPages(file, ({ page, total }) => {
+    onProgress?.({ phase: 'read', pct: page / total });
+  });
+  onProgress?.({ phase: 'chunk', pct: 0 });
+  const chunks = chunkPages(pages, { size: 800, overlap: 200 });
+  if (!chunks.length) throw new Error('Could not extract text from this PDF.');
+
+  onProgress?.({ phase: 'embed', pct: 0 });
+  const embeddings = await embedBatch(
+    chunks.map(c => c.text),
+    'RETRIEVAL_DOCUMENT',
+    ({ done, total }) => onProgress?.({ phase: 'embed', pct: done / total })
+  );
+
+  const title = (titleInput && titleInput.trim()) || guessTitle(file.name, pages[0]?.text || '');
+  const author = String((authorInput || '').trim());
+  const bookId = uuid();
+  await putChunks(bookId, chunks, embeddings);
+
+  // Fetch cover in background — don't block.
+  let coverUrl = '';
+  try { coverUrl = await fetchCoverUrl(title, author); } catch {}
+
   const book = {
-    id: uuid(),
-    title: String(title).trim(),
-    author: String((authorInput || '').trim()),
+    id: bookId,
+    title: title.trim(),
+    author,
     pages: numpages || 0,
-    uploadedAt: new Date().toISOString(),
-    actions: actions.map((t, i) => ({
-      id: uuid(), text: t, themes: [], position: i, tried: false, triedDates: [],
-    })),
+    chunks: chunks.length,
+    coverUrl,
+    indexed: true,
+    addedAt: new Date().toISOString(),
   };
   books = [book, ...books];
   saveBooks(books);
+  onProgress?.({ phase: 'done', pct: 1 });
   emit();
   return book;
 }
 
-export function removeBook(id) {
+export async function removeBook(id) {
+  await deleteByBook(id);
   books = books.filter(b => b.id !== id);
   saveBooks(books);
-  // If today's pick was from this book, clear so getToday() repicks.
-  const state = loadDayState();
-  if (state && state.ref && state.ref.bookId === id) {
-    localStorage.removeItem(TODAY_KEY);
+  // If today's plan references this book, drop affected items.
+  const p = loadPlan();
+  if (p) {
+    p.items = p.items.filter(it => it.bookId !== id);
+    savePlan(p);
   }
   emit();
 }
 
-export function toggleTried(bookId, actionId, undo) {
-  const book = books.find(b => b.id === bookId);
-  if (!book) return;
-  const action = book.actions.find(a => a.id === actionId);
-  if (!action) return;
-  const today = todayISO();
-  if (undo) {
-    action.triedDates = (action.triedDates || []).filter(d => d !== today);
-    action.tried = action.triedDates.length > 0;
-  } else {
-    action.triedDates = Array.from(new Set([...(action.triedDates || []), today]));
-    action.tried = true;
-  }
-  saveBooks(books);
-  emit();
+export async function chunkCountFor(id) {
+  return countByBook(id);
 }
