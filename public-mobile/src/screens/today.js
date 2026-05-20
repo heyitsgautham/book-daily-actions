@@ -186,7 +186,13 @@ export function TodayScreen(_props, ctx) {
             playSfx('regen'); tapHaptic('medium');
             li.classList.add('is-regen');
             try { await regenPlanItem(id); }
-            catch (err) { toast(err.message || 'Regen failed', 'err'); playSfx('error'); }
+            catch (err) {
+              const msg = /failed to fetch|networkerror|timeout/i.test(String(err.message))
+                ? "Couldn't reach Gemini. Check your connection."
+                : (err.message || 'Regen failed');
+              toast(msg, 'err'); playSfx('error');
+            }
+            finally { li.classList.remove('is-regen'); }
           }
         });
       });
