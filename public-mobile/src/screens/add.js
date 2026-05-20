@@ -1,13 +1,21 @@
 import { addBook } from '../state/store.js';
+import { hasApiKey } from '../services/gemini.js';
 import { createHeader } from '../components/header.js';
 import { toast } from '../components/toast.js';
 import { tapHaptic } from '../services/util.js';
 import { playSfx } from '../services/sfx.js';
 
+const PHASE_LABEL = {
+  read: 'Reading PDF',
+  chunk: 'Chunking',
+  embed: 'Embedding passages',
+  done: 'Done',
+};
+
 export function AddScreen(_props, ctx) {
   const el = document.createElement('div');
   el.className = 'scr';
-  const header = createHeader({ title: 'Add a book', eyebrow: 'PDF · ON-DEVICE' });
+  const header = createHeader({ title: 'Add a book', eyebrow: 'PDF · INDEX' });
   const scroll = document.createElement('div');
   scroll.className = 'scr-scroll';
   el.appendChild(header.el);
@@ -38,10 +46,14 @@ export function AddScreen(_props, ctx) {
       <input id="in-author" type="text" placeholder="e.g. James Clear" autocomplete="off" />
     </div>
     <button class="cta-lg" id="extract" disabled>
-      <span class="cta-lbl">Extract 5 actions</span>
+      <span class="cta-lbl">Index this book</span>
       <span class="cta-spin" hidden></span>
     </button>
-    <p class="td-hint">Your PDF is read locally. Nothing leaves the phone.</p>
+    <div class="add-progress" id="prog" hidden>
+      <div class="ap-bar"><span id="ap-fill"></span></div>
+      <div class="ap-lbl" id="ap-lbl">…</div>
+    </div>
+    <p class="td-hint">PDFs are read on device. Passages are embedded via your Gemini key, then stored locally.</p>
   `;
 
   const input = scroll.querySelector('#pdf-input');
@@ -49,6 +61,9 @@ export function AddScreen(_props, ctx) {
   const btn = scroll.querySelector('#extract');
   const strong = scroll.querySelector('#dz-strong');
   const sub = scroll.querySelector('#dz-sub');
+  const prog = scroll.querySelector('#prog');
+  const fill = scroll.querySelector('#ap-fill');
+  const lbl = scroll.querySelector('#ap-lbl');
 
   function setFile(f) {
     picked = f;
@@ -72,29 +87,47 @@ export function AddScreen(_props, ctx) {
   btn.addEventListener('click', async e => {
     e.preventDefault();
     if (!picked || busy) return;
+    if (!hasApiKey()) {
+      toast('Add a Gemini key in Profile first.', 'err');
+      playSfx('error');
+      ctx.nav.switchTab('profile');
+      return;
+    }
     busy = true;
     btn.disabled = true;
-    btn.querySelector('.cta-lbl').textContent = 'Reading & extracting…';
+    btn.querySelector('.cta-lbl').textContent = 'Working…';
     btn.querySelector('.cta-spin').hidden = false;
+    prog.hidden = false;
     try {
-      const book = await addBook(picked, scroll.querySelector('#in-title').value,
-        scroll.querySelector('#in-author').value);
+      const book = await addBook(
+        picked,
+        scroll.querySelector('#in-title').value,
+        scroll.querySelector('#in-author').value,
+        ({ phase, pct }) => {
+          const base = { read: 0, chunk: 0.45, embed: 0.5, done: 1 }[phase] || 0;
+          const span = { read: 0.45, chunk: 0.05, embed: 0.5, done: 0 }[phase] || 0;
+          const p = Math.min(1, base + span * (pct || 0));
+          fill.style.width = (p * 100).toFixed(1) + '%';
+          lbl.textContent = `${PHASE_LABEL[phase] || phase}… ${Math.round(p * 100)}%`;
+        }
+      );
       tapHaptic('success'); playSfx('success');
-      toast(`Pulled 5 actions from “${book.title}”.`, 'ok');
+      toast(`Indexed "${book.title}".`, 'ok');
       scroll.querySelector('#in-title').value = '';
       scroll.querySelector('#in-author').value = '';
       setFile(null);
-      ctx.nav.switchTab('library');
-      setTimeout(() => ctx.nav.push('bookDetail', { id: book.id }), 280);
+      ctx.nav.switchTab('today');
     } catch (err) {
       console.error(err);
       tapHaptic('error'); playSfx('error');
-      toast(err.message || 'Failed to read PDF', 'err');
+      toast(err.message || 'Failed to index PDF', 'err');
     } finally {
       busy = false;
-      btn.querySelector('.cta-lbl').textContent = 'Extract 5 actions';
+      btn.querySelector('.cta-lbl').textContent = 'Index this book';
       btn.querySelector('.cta-spin').hidden = true;
       btn.disabled = !picked;
+      prog.hidden = true;
+      fill.style.width = '0%';
     }
   });
 

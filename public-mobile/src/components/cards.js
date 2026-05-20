@@ -1,18 +1,26 @@
 // Reusable card renderers
-import { escapeHtml, coverIndex, truncate, fmtDate } from '../services/util.js';
+import { escapeHtml, coverIndex, truncate } from '../services/util.js';
+
+function coverHTML(b) {
+  const cv = coverIndex(b.id);
+  const letter = escapeHtml((b.title || '?').slice(0, 1).toUpperCase());
+  if (b.coverUrl) {
+    return `<span class="br-cover has-img cv-${cv}" style="background-image:url('${escapeHtml(b.coverUrl)}')">${letter}</span>`;
+  }
+  return `<span class="br-cover cv-${cv}">${letter}</span>`;
+}
 
 export function bookCardHTML(b) {
-  const cv = coverIndex(b.id);
-  const tried = b.actions.filter(a => a.tried).length;
-  const pct = (tried / b.actions.length) * 100;
+  const sub = b.indexed
+    ? `${b.chunks || 0} passages indexed`
+    : 'Not indexed yet';
   return `
     <button class="book-row" data-id="${b.id}">
-      <span class="br-cover cv-${cv}">${escapeHtml(b.title.slice(0, 1).toUpperCase())}</span>
+      ${coverHTML(b)}
       <span class="br-info">
         <span class="br-title">${escapeHtml(truncate(b.title, 42))}</span>
         <span class="br-author">${b.author ? escapeHtml(b.author) : 'Unknown author'}</span>
-        <span class="br-bar"><span style="width:${pct}%"></span></span>
-        <span class="br-meta">${tried}/${b.actions.length} tried</span>
+        <span class="br-meta">${sub} · ${b.pages || 0} pages</span>
       </span>
       <span class="br-chev">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -21,19 +29,50 @@ export function bookCardHTML(b) {
     </button>`;
 }
 
-export function actionCardHTML(a, bookId, idx) {
-  const streak = a.triedDates && a.triedDates.length
-    ? `${a.triedDates.length}× · last ${fmtDate(a.triedDates[a.triedDates.length - 1])}`
-    : 'Not yet';
+// Plan item card (Today screen).
+export function planItemHTML(item, book, idx) {
+  const cv = coverIndex(book?.id || '');
+  const letter = escapeHtml((book?.title || '?').slice(0, 1).toUpperCase());
+  const coverThumb = book?.coverUrl
+    ? `<span class="pi-cover has-img" style="background-image:url('${escapeHtml(book.coverUrl)}')">${letter}</span>`
+    : `<span class="pi-cover cv-${cv}">${letter}</span>`;
+  const status = item.status || 'pending';
   return `
-    <li class="act ${a.tried ? 'is-tried' : ''}" data-id="${a.id}">
-      <div class="act-num">${String(idx + 1).padStart(2, '0')}</div>
-      <p class="act-text">${escapeHtml(a.text)}</p>
-      <div class="act-foot">
-        <button class="pill ${a.tried ? 'pill-done' : ''}" data-book="${bookId}" data-action="${a.id}">
-          ${a.tried ? '✓ Tried' : 'Try this'}
+    <li class="plan-item pi-${status}" data-id="${item.id}">
+      <div class="pi-head">
+        <span class="pi-num">${String(idx + 1).padStart(2, '0')}</span>
+        ${item.carried ? '<span class="pi-tag carry">Postponed</span>' : ''}
+        ${status === 'done' ? '<span class="pi-tag ok">Done</span>' : ''}
+        ${status === 'skipped' ? '<span class="pi-tag muted">Skipped</span>' : ''}
+      </div>
+      <p class="pi-text">${escapeHtml(item.action)}</p>
+      <div class="pi-src">
+        ${coverThumb}
+        <span class="pi-src-meta">
+          <strong>${escapeHtml(book?.title || 'Unknown')}</strong>
+          <em>p.${item.page}</em>
+        </span>
+      </div>
+      <div class="pi-actions">
+        <button class="pi-btn ok" data-act="done" title="Mark done">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+            stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-12"/></svg>
         </button>
-        <span class="act-streak">${streak}</span>
+        <button class="pi-btn no" data-act="skip" title="Skip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+            stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <button class="pi-btn re" data-act="regen" title="Regenerate this">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5"/>
+            <path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 21v-5h5"/></svg>
+        </button>
+        <button class="pi-btn fwd" data-act="postpone" title="Postpone to tomorrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
       </div>
     </li>`;
 }

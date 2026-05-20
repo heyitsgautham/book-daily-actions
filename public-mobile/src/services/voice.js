@@ -1,29 +1,4 @@
-// Web Speech API wrapper + theme tagger. See docs/EXTRACTION.md.
-
-const THEME_WORDS = {
-  focus:      ['deep', 'focus', 'code', 'coding', 'write', 'writing', 'study', 'ship', 'build', 'design', 'concentrate', 'flow', 'work'],
-  discipline: ['gym', 'run', 'workout', 'diet', 'sleep', 'early', 'schedule', 'stop', 'quit', 'habit', 'morning', 'wake'],
-  social:     ['meet', 'meeting', 'lunch', 'call', 'team', 'client', 'friend', 'network', 'talk', 'present', 'pitch', 'dinner', 'date'],
-  strategy:   ['plan', 'decide', 'negotiate', 'deal', 'money', 'invest', 'hire', 'review', 'decision', 'launch', 'pricing'],
-  courage:    ['scared', 'nervous', 'anxious', 'hard', 'difficult', 'confront', 'fight', 'ask', 'risky', 'fear', 'tough'],
-  habits:     ['evening', 'routine', 'daily', 'today', 'tomorrow', 'commute', 'before', 'after', 'every'],
-};
-
-export function extractThemes(transcript) {
-  const lower = String(transcript || '').toLowerCase();
-  const tokens = new Set(lower.split(/\W+/).filter(Boolean));
-  const scores = {};
-  for (const theme of Object.keys(THEME_WORDS)) {
-    let s = 0;
-    for (const w of THEME_WORDS[theme]) if (tokens.has(w)) s += 1;
-    if (s > 0) scores[theme] = s;
-  }
-  return Object.entries(scores)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 3)
-    .map(([t]) => t);
-}
-
+// Web Speech API wrapper. Returns null if unsupported.
 export function isVoiceSupported() {
   return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 }

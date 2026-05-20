@@ -1,65 +1,50 @@
+// Profile: BYOK Gemini key, sound toggle, about.
 import { createHeader } from '../components/header.js';
-import { getRoutine, setRoutine, clearRoutine, subscribe } from '../state/store.js';
-import { isVoiceSupported, createRecognizer, extractThemes } from '../services/voice.js';
+import { getApiKey, setApiKey } from '../services/gemini.js';
 import { isSfxEnabled, setSfxEnabled, playSfx } from '../services/sfx.js';
-import { escapeHtml, tapHaptic, todayLong } from '../services/util.js';
+import { escapeHtml, tapHaptic } from '../services/util.js';
 import { toast } from '../components/toast.js';
+import { subscribe } from '../state/store.js';
 
-const THEME_LABEL = {
-  focus: 'Focus', discipline: 'Discipline', social: 'Social',
-  strategy: 'Strategy', courage: 'Courage', habits: 'Habits',
-};
+function maskKey(k) {
+  if (!k) return '';
+  if (k.length < 10) return '••••';
+  return k.slice(0, 4) + '••••••' + k.slice(-4);
+}
 
 export function ProfileScreen() {
   const el = document.createElement('div');
   el.className = 'scr';
-  const header = createHeader({ title: 'Profile', eyebrow: 'YOU · TODAY' });
+  const header = createHeader({ title: 'Profile', eyebrow: 'YOU · SETTINGS' });
   const scroll = document.createElement('div');
   scroll.className = 'scr-scroll';
   el.appendChild(header.el);
   el.appendChild(scroll);
   header.bindScroll(scroll);
 
-  let recognizer = null;
-  let recording = false;
-  let interimBuf = '';
-  let finalBuf = '';
+  let showKey = false;
 
   function render() {
-    const routine = getRoutine();
+    const key = getApiKey();
     const sfxOn = isSfxEnabled();
-    const supported = isVoiceSupported();
     scroll.innerHTML = `
       <section class="prof-card">
-        <div class="prof-eyebrow">MORNING VOICE</div>
-        <h3 class="prof-h">How will your day go?</h3>
-        <p class="prof-sub">${supported
-          ? 'Tap, talk for 10–30 seconds about today. We’ll curate the action.'
-          : 'Voice input isn’t supported on this browser. Type a few words below instead.'}</p>
-        <div class="voice-stage">
-          <button class="voice-orb ${recording ? 'is-rec' : ''}" id="vo-toggle" aria-label="${recording ? 'Stop recording' : 'Start recording'}">
-            <span class="vo-pulse"></span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <rect x="9" y="3" width="6" height="12" rx="3"/>
-              <path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>
-            </svg>
-          </button>
-          <div class="voice-state">${recording ? 'Listening…' : (supported ? 'Tap to start' : 'Type below')}</div>
+        <div class="prof-eyebrow">GEMINI API KEY</div>
+        <h3 class="prof-h">Bring your own key</h3>
+        <p class="prof-sub">DailyPage uses Gemini for embeddings and curation. Free tier covers daily use. Grab a key at <strong>aistudio.google.com/apikey</strong>.</p>
+
+        <div class="key-row">
+          <input id="key-in" type="${showKey ? 'text' : 'password'}"
+            placeholder="AIza…"
+            value="${escapeHtml(key)}"
+            autocomplete="off" spellcheck="false" />
+          <button class="ghost-btn" id="key-eye" title="Show/hide">${showKey ? 'Hide' : 'Show'}</button>
         </div>
-        ${!supported ? `
-          <div class="form-field" style="margin-top:14px">
-            <input id="vo-fallback" type="text" placeholder="e.g. deep coding then a client call" />
-          </div>` : `<div class="voice-transcript" id="vo-trans">${escapeHtml(routine?.transcript || '')}</div>`}
         <div class="prof-row">
-          <button class="cta-md" id="vo-save">Curate today</button>
-          ${routine ? `<button class="ghost-btn" id="vo-clear">Clear routine</button>` : ''}
+          <button class="cta-md" id="key-save">${key ? 'Update key' : 'Save key'}</button>
+          ${key ? `<button class="text-btn danger" id="key-clear">Remove</button>` : ''}
         </div>
-        ${routine ? `
-          <div class="prof-themes">
-            <span class="prof-themes-lbl">Themes for ${escapeHtml(routine.date === todayISO() ? 'today' : routine.date)}:</span>
-            ${routine.themes.map(t => `<span class="theme-chip">${THEME_LABEL[t] || t}</span>`).join('') || '<em>none picked</em>'}
-          </div>` : ''}
+        ${key ? `<p class="prof-about prof-about-muted">Currently using <code>${escapeHtml(maskKey(key))}</code></p>` : ''}
       </section>
 
       <section class="prof-card">
@@ -77,38 +62,36 @@ export function ProfileScreen() {
 
       <section class="prof-card">
         <div class="prof-eyebrow">ABOUT</div>
-        <p class="prof-about">DailyPage turns the books on your shelf into one small thing
-        to try, each day. Five actions per book. Curated to how your day looks.</p>
-        <p class="prof-about prof-about-muted">Built with care, on-device only. Your books and routine never leave the phone.</p>
+        <p class="prof-about">DailyPage indexes the books on your shelf and pulls five tiny actions every morning, grounded in real passages, shaped by how your day looks.</p>
+        <p class="prof-about prof-about-muted">PDFs stay on device. Only the routine you dictate + retrieved passages are sent to Gemini for generation.</p>
       </section>
     `;
 
-    const orb = scroll.querySelector('#vo-toggle');
-    orb.addEventListener('click', () => {
-      if (!supported) {
-        scroll.querySelector('#vo-fallback')?.focus();
+    scroll.querySelector('#key-save').addEventListener('click', () => {
+      const v = scroll.querySelector('#key-in').value.trim();
+      if (!v) { toast('Paste a key first.', 'err'); playSfx('error'); return; }
+      if (!/^AIza[\w-]{20,}$/.test(v)) {
+        toast('That doesn\'t look like a Gemini key.', 'err');
+        playSfx('error');
         return;
       }
-      tapHaptic('medium');
-      if (!recording) startRec();
-      else stopRec();
-    });
-
-    scroll.querySelector('#vo-save').addEventListener('click', () => {
-      const transcript = supported
-        ? (finalBuf || interimBuf || scroll.querySelector('#vo-trans')?.textContent || '').trim()
-        : (scroll.querySelector('#vo-fallback')?.value || '').trim();
-      if (!transcript) { toast('Tell me about your day first.', 'err'); playSfx('error'); return; }
-      const themes = extractThemes(transcript);
-      setRoutine(themes, transcript);
+      setApiKey(v);
       playSfx('success'); tapHaptic('success');
-      toast(themes.length ? `Curated for: ${themes.map(t => THEME_LABEL[t]).join(' · ')}` : 'Saved. We’ll mix it up today.', 'ok');
+      toast('Key saved.', 'ok');
+      render();
     });
 
-    scroll.querySelector('#vo-clear')?.addEventListener('click', () => {
-      clearRoutine();
+    scroll.querySelector('#key-eye').addEventListener('click', () => {
+      showKey = !showKey;
+      render();
+    });
+
+    scroll.querySelector('#key-clear')?.addEventListener('click', () => {
+      if (!confirm('Remove your Gemini key?')) return;
+      setApiKey('');
       playSfx('tap'); tapHaptic('light');
-      toast('Routine cleared.', 'ok');
+      toast('Key removed.', 'ok');
+      render();
     });
 
     scroll.querySelector('#sfx-toggle').addEventListener('click', (e) => {
@@ -120,32 +103,7 @@ export function ProfileScreen() {
     });
   }
 
-  function startRec() {
-    finalBuf = ''; interimBuf = '';
-    recognizer = createRecognizer({
-      onInterim: t => {
-        interimBuf = t;
-        const node = scroll.querySelector('#vo-trans');
-        if (node) node.textContent = (finalBuf + ' ' + t).trim();
-      },
-      onFinal: t => { finalBuf = t; },
-      onError: err => { recording = false; render(); toast('Voice error: ' + err, 'err'); playSfx('error'); },
-      onEnd: () => { recording = false; render(); },
-    });
-    if (!recognizer) { toast('Voice not supported.', 'err'); return; }
-    recognizer.start();
-    recording = true;
-    render();
-  }
-
-  function stopRec() {
-    try { recognizer && recognizer.stop(); } catch {}
-    recording = false;
-  }
-
-  function todayISO() { return new Date().toISOString().slice(0, 10); }
-
   const unsub = subscribe(render);
   render();
-  return { el, onShow: render, onDestroy: () => { unsub(); try { recognizer && recognizer.abort(); } catch {} } };
+  return { el, onShow: render, onDestroy: unsub };
 }

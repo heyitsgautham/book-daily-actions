@@ -13,7 +13,8 @@ export function StatsScreen() {
 
   function render() {
     const s = getStats();
-    const pct = s.total ? Math.round((s.tried / s.total) * 100) : 0;
+    const totalAttempted = s.done + s.skipped + s.postponed;
+    const pct = totalAttempted ? Math.round((s.done / totalAttempted) * 100) : 0;
     const C = 2 * Math.PI * 52;
     scroll.innerHTML = `
       <div class="ring-wrap">
@@ -24,19 +25,19 @@ export function StatsScreen() {
         </svg>
         <div class="ring-center">
           <div class="ring-num">${pct}%</div>
-          <div class="ring-lbl">tried</div>
+          <div class="ring-lbl">done</div>
         </div>
       </div>
       <div class="stat-grid">
         <div class="stat-cell"><div class="sc-num">${s.books}</div><div class="sc-lbl">Books</div></div>
-        <div class="stat-cell"><div class="sc-num">${s.tried}</div><div class="sc-lbl">Tried</div></div>
-        <div class="stat-cell"><div class="sc-num">${s.daysActive}</div><div class="sc-lbl">Days active</div></div>
-        <div class="stat-cell"><div class="sc-num">${s.total}</div><div class="sc-lbl">In queue</div></div>
+        <div class="stat-cell"><div class="sc-num">${s.done}</div><div class="sc-lbl">Done</div></div>
+        <div class="stat-cell"><div class="sc-num">${s.daysActive}</div><div class="sc-lbl">Days</div></div>
+        <div class="stat-cell"><div class="sc-num">${s.postponed}</div><div class="sc-lbl">Postponed</div></div>
       </div>
       <div class="stat-note">
-        ${s.total
-          ? `You’ve logged <strong>${s.sessions}</strong> action${s.sessions === 1 ? '' : 's'} across <strong>${s.daysActive}</strong> day${s.daysActive === 1 ? '' : 's'}. Keep turning the page.`
-          : `No stats yet — add a book and start trying things.`}
+        ${totalAttempted
+          ? `You've completed <strong>${s.done}</strong> action${s.done === 1 ? '' : 's'} across <strong>${s.daysActive}</strong> day${s.daysActive === 1 ? '' : 's'}. Keep turning the page.`
+          : `No stats yet — finish today's page to start the streak.`}
       </div>
     `;
   }

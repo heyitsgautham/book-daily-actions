@@ -1,95 +1,211 @@
-import { getToday, toggleTried, skipToday, regenerateToday, subscribe } from '../state/store.js';
-import { escapeHtml, coverIndex, todayLong, tapHaptic } from '../services/util.js';
+// Today: 5 daily actions, retrieved via RAG, with per-card ✓ ✗ ↻ → buttons.
+import {
+  getBook, getBooks, getRoutine, getPlanShell,
+  generateTodayPlan, setPlanItemStatus, regenPlanItem,
+  subscribe, hasIndexedBooks,
+} from '../state/store.js';
+import { hasApiKey } from '../services/gemini.js';
+import { escapeHtml, todayLong, tapHaptic } from '../services/util.js';
 import { playSfx } from '../services/sfx.js';
+import { planItemHTML } from '../components/cards.js';
 import { toast } from '../components/toast.js';
-
-const THEME_LABEL = {
-  focus: 'Focus', discipline: 'Discipline', social: 'Social',
-  strategy: 'Strategy', courage: 'Courage', habits: 'Habits',
-};
+import { openVoiceSheet } from '../components/voiceSheet.js';
 
 export function TodayScreen(_props, ctx) {
   const el = document.createElement('div');
   el.className = 'scr scr-today';
 
+  let busy = false;
+  let promptedSheet = false; // only auto-open once per mount
+
+  async function generate({ surprise } = {}) {
+    if (busy) return;
+    busy = true;
+    render();
+    try {
+      await generateTodayPlan({ surprise });
+      playSfx('success');
+    } catch (err) {
+      console.error(err);
+      playSfx('error');
+      toast(err.message || 'Could not build plan', 'err');
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+
+  function askRoutine() {
+    openVoiceSheet({
+      onSubmit: (transcript) => {
+        // Save routine and regenerate.
+        import('../state/store.js').then(({ setRoutine }) => {
+          setRoutine(transcript);
+          generate({ surprise: false });
+        });
+      },
+      onSurprise: () => generate({ surprise: true }),
+      onSkip: () => { /* leave empty */ render(); },
+    });
+  }
+
   function render() {
-    const t = getToday();
-    if (!t) {
+    const books = getBooks();
+    const indexed = hasIndexedBooks();
+    const routine = getRoutine();
+    const plan = getPlanShell();
+    const now = new Date();
+    const doy = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
+
+    // No books at all → onboarding
+    if (!books.length) {
       el.innerHTML = `
         <div class="today-empty">
           <div class="te-mark">D</div>
-          <h1>Your daily page<br>awaits</h1>
-          <p>Add a book and we’ll surface one small thing to try — a new page every day.</p>
-          <button class="cta-lg" id="te-add">Add your first book</button>
+          <h1>Add your first book</h1>
+          <p>Drop a PDF in. We index it once, then surface 5 tiny actions every morning.</p>
+          <button class="cta-lg" id="te-add">Add a book</button>
         </div>`;
       el.querySelector('#te-add').addEventListener('click', () => {
-        tapHaptic('light'); playSfx('tap');
-        ctx.nav.switchTab('add');
+        tapHaptic('light'); playSfx('tap'); ctx.nav.switchTab('add');
       });
       return;
     }
-    const { book, action, dayOfYear, routine, carriedFrom } = t;
-    const triedToday = (action.triedDates || []).includes(new Date().toISOString().slice(0, 10));
-    const cv = coverIndex(book.id);
-    const themeChips = (routine && routine.themes && routine.themes.length)
-      ? routine.themes.map(th => `<span class="theme-chip">${THEME_LABEL[th] || th}</span>`).join('')
-      : '';
 
+    // Books exist but no API key → blocker
+    if (!hasApiKey()) {
+      el.innerHTML = `
+        <div class="today-empty">
+          <div class="te-mark">⚙</div>
+          <h1>Set your Gemini key</h1>
+          <p>Generation uses your own Gemini key. Free tier is plenty. Add it once.</p>
+          <button class="cta-lg" id="te-key">Open Settings</button>
+        </div>`;
+      el.querySelector('#te-key').addEventListener('click', () => {
+        tapHaptic('light'); playSfx('tap'); ctx.nav.switchTab('profile');
+      });
+      return;
+    }
+
+    // Books not yet indexed (legacy)
+    if (!indexed) {
+      el.innerHTML = `
+        <div class="today-empty">
+          <div class="te-mark">↺</div>
+          <h1>Re-add your books</h1>
+          <p>The engine now indexes books with embeddings. Add a PDF to begin.</p>
+          <button class="cta-lg" id="te-add">Add a book</button>
+        </div>`;
+      el.querySelector('#te-add').addEventListener('click', () => {
+        tapHaptic('light'); playSfx('tap'); ctx.nav.switchTab('add');
+      });
+      return;
+    }
+
+    // No plan yet for today → prompt for routine on first show.
+    if (!plan || !plan.items?.length) {
+      if (busy) {
+        el.innerHTML = renderLoading();
+        return;
+      }
+      el.innerHTML = `
+        <div class="today-top">
+          <div class="td-eyebrow">TODAY · ${todayLong().toUpperCase()}</div>
+          <div class="td-day">${String(doy).padStart(3, '0')}<span>day of the year</span></div>
+        </div>
+        <div class="today-empty">
+          <h2>Let's curate today.</h2>
+          <p>Tell me about your day. We'll pull 5 actions from your books that fit.</p>
+          <div class="td-cta-row">
+            <button class="cta-lg" id="t-voice">Dictate routine</button>
+            <button class="ghost-btn" id="t-surprise">Surprise me</button>
+          </div>
+        </div>`;
+      el.querySelector('#t-voice').addEventListener('click', () => { tapHaptic('light'); playSfx('tap'); askRoutine(); });
+      el.querySelector('#t-surprise').addEventListener('click', () => { tapHaptic('light'); playSfx('tap'); generate({ surprise: true }); });
+
+      if (!promptedSheet && !routine) {
+        promptedSheet = true;
+        setTimeout(askRoutine, 240);
+      }
+      return;
+    }
+
+    // Have plan → render 5 cards.
+    const items = plan.items;
+    const cards = items.map((it, i) => planItemHTML(it, getBook(it.bookId), i)).join('');
     el.innerHTML = `
       <div class="today-top">
         <div class="td-eyebrow">TODAY · ${todayLong().toUpperCase()}</div>
-        <div class="td-day">${String(dayOfYear).padStart(3, '0')}<span>day of the year</span></div>
-        ${carriedFrom ? `<div class="carry-tag">Carried over from yesterday</div>` : ''}
-        ${themeChips ? `<div class="td-themes">For your day: ${themeChips}</div>` : ''}
-      </div>
-      <div class="today-card">
-        <div class="tc-quote">
-          <span class="q q-open">“</span><span class="q-body">${escapeHtml(action.text).replace(/\.$/, '')}</span><span class="q q-close">”</span>
+        <div class="td-day">${String(doy).padStart(3, '0')}<span>day of the year</span></div>
+        ${plan.transcript ? `<div class="td-routine">For: <em>${escapeHtml(truncateMid(plan.transcript, 96))}</em></div>` : ''}
+        <div class="td-tools">
+          <button class="chip-btn" id="t-revoice">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="3" width="6" height="12" rx="3"/>
+              <path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+            Re-dictate
+          </button>
+          <button class="chip-btn" id="t-surprise2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 3h5v5"/><path d="M21 3 3 21"/>
+              <path d="M3 16v5h5"/></svg>
+            Surprise me
+          </button>
         </div>
-        <div class="tc-src">
-          <span class="tc-cover cv-${cv}">${escapeHtml(book.title.slice(0,1).toUpperCase())}</span>
-          <span>From <strong>${escapeHtml(book.title)}</strong>${book.author ? `<br>by ${escapeHtml(book.author)}` : ''}</span>
-        </div>
       </div>
-      <button class="cta-lg ${triedToday ? 'is-done' : ''}" id="td-try">
-        ${triedToday ? '✓ Tried today — nice' : 'Mark as tried'}
-      </button>
-      <div class="td-mini-row">
-        <button class="mini-btn" id="td-regen" title="Pick a different action">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5"/>
-            <path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 21v-5h5"/>
-          </svg>
-          <span>Regen</span>
-        </button>
-        <button class="mini-btn" id="td-skip" title="Skip — try this tomorrow">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 4v16M9 4l10 8-10 8z"/>
-          </svg>
-          <span>Skip</span>
-        </button>
-      </div>
-      <p class="td-hint">${triedToday ? 'Come back tomorrow for the next page.' : 'One small action. That’s the whole game.'}</p>
-    `;
+      <ol class="plan-list">${cards}</ol>
+      <p class="td-hint">${
+        items.every(i => i.status && i.status !== 'pending')
+          ? 'Whole page done. Come back tomorrow.'
+          : 'Five small actions. Do what you can.'
+      }</p>`;
 
-    el.querySelector('#td-try').addEventListener('click', () => {
-      tapHaptic(triedToday ? 'light' : 'success');
-      playSfx(triedToday ? 'tap' : 'success');
-      toggleTried(book.id, action.id, triedToday);
-      if (!triedToday) toast('Logged. See you tomorrow.', 'ok');
+    el.querySelector('#t-revoice').addEventListener('click', () => { tapHaptic('light'); playSfx('tap'); askRoutine(); });
+    el.querySelector('#t-surprise2').addEventListener('click', () => { tapHaptic('light'); playSfx('tap'); generate({ surprise: true }); });
+
+    el.querySelectorAll('.plan-item').forEach(li => {
+      const id = li.dataset.id;
+      li.querySelectorAll('.pi-btn').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const act = btn.dataset.act;
+          if (act === 'done') {
+            setPlanItemStatus(id, 'done');
+            playSfx('success'); tapHaptic('success');
+          } else if (act === 'skip') {
+            setPlanItemStatus(id, 'skipped');
+            playSfx('tap'); tapHaptic('light');
+          } else if (act === 'postpone') {
+            setPlanItemStatus(id, 'postponed');
+            playSfx('tab'); tapHaptic('light');
+            toast('Postponed — back tomorrow.', 'ok');
+          } else if (act === 'regen') {
+            playSfx('page'); tapHaptic('medium');
+            li.classList.add('is-regen');
+            try { await regenPlanItem(id); }
+            catch (err) { toast(err.message || 'Regen failed', 'err'); playSfx('error'); }
+          }
+        });
+      });
     });
-    el.querySelector('#td-regen').addEventListener('click', () => {
-      tapHaptic('medium'); playSfx('page');
-      regenerateToday();
-      toast('New action picked.', 'ok');
-    });
-    el.querySelector('#td-skip').addEventListener('click', () => {
-      tapHaptic('medium'); playSfx('tab');
-      skipToday();
-      toast('Skipped — pulled the next one.', 'ok');
-    });
+  }
+
+  function renderLoading() {
+    return `
+      <div class="today-loading">
+        <div class="spinner-lg"></div>
+        <h3>Curating your day…</h3>
+        <p>Searching passages · drafting actions.</p>
+      </div>`;
+  }
+
+  function truncateMid(s, n) {
+    if (s.length <= n) return s;
+    const half = Math.floor((n - 1) / 2);
+    return s.slice(0, half) + '…' + s.slice(s.length - half);
   }
 
   const unsub = subscribe(render);
