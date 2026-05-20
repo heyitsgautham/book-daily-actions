@@ -19,6 +19,9 @@ uploads/*.pdf
 data/*.json
 !data/.gitkeep
 
+# Test corpora — copyrighted PDFs used for local-only RAG verification
+/*.pdf
+
 # QA / dev artifacts
 .test-shots/
 DailyPage.apk
