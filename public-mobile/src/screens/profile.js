@@ -2,6 +2,7 @@
 import { createHeader } from '../components/header.js';
 import { getApiKey, setApiKey } from '../services/gemini.js';
 import { isSfxEnabled, setSfxEnabled, playSfx } from '../services/sfx.js';
+import { getTheme, setTheme } from '../services/theme.js';
 import { escapeHtml, tapHaptic } from '../services/util.js';
 import { toast } from '../components/toast.js';
 import { subscribe } from '../state/store.js';
@@ -58,6 +59,17 @@ export function ProfileScreen() {
             <span class="toggle-knob"></span>
           </button>
         </div>
+        <div class="settings-row" style="margin-top:12px">
+          <div>
+            <div class="set-title">Theme</div>
+            <div class="set-sub">System follows your phone setting.</div>
+          </div>
+          <div class="seg" role="tablist" id="theme-seg">
+            ${['system','light','dark'].map(t => `
+              <button role="tab" data-t="${t}" class="seg-btn ${getTheme() === t ? 'is-on' : ''}">${t[0].toUpperCase() + t.slice(1)}</button>
+            `).join('')}
+          </div>
+        </div>
       </section>
 
       <section class="prof-card">
@@ -100,6 +112,14 @@ export function ProfileScreen() {
       e.currentTarget.classList.toggle('is-on', on);
       e.currentTarget.setAttribute('aria-pressed', String(on));
       tapHaptic('light');
+    });
+
+    scroll.querySelectorAll('#theme-seg .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setTheme(btn.dataset.t);
+        playSfx('toggle'); tapHaptic('light');
+        render();
+      });
     });
   }
 

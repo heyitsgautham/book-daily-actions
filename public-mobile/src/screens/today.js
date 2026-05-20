@@ -177,13 +177,13 @@ export function TodayScreen(_props, ctx) {
             playSfx('success'); tapHaptic('success');
           } else if (act === 'skip') {
             setPlanItemStatus(id, 'skipped');
-            playSfx('tap'); tapHaptic('light');
+            playSfx('skip'); tapHaptic('light');
           } else if (act === 'postpone') {
             setPlanItemStatus(id, 'postponed');
-            playSfx('tab'); tapHaptic('light');
+            playSfx('postpone'); tapHaptic('light');
             toast('Postponed — back tomorrow.', 'ok');
           } else if (act === 'regen') {
-            playSfx('page'); tapHaptic('medium');
+            playSfx('regen'); tapHaptic('medium');
             li.classList.add('is-regen');
             try { await regenPlanItem(id); }
             catch (err) { toast(err.message || 'Regen failed', 'err'); playSfx('error'); }
