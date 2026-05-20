@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "model": "gemini-embedding-001",
+  "dim": 768,
+  "builtAt": "2026-05-20T18:17:38.168Z",
+  "books": [
+    {
+      "slug": "atomic-habits",
+      "title": "Atomic Habits",
+      "author": "James Clear",
+      "pages": 256,
+      "chunkCount": 715,
+      "coverPath": "assets/covers/atomic-habits.jpg",
+      "seedPath": "assets/seeds/atomic-habits.json",
+      "sizeBytes": 3519637
+    },
+    {
+      "slug": "deep-work",
+      "title": "Deep Work",
+      "author": "Cal Newport",
+      "pages": 190,
+      "chunkCount": 666,
+      "coverPath": "assets/covers/deep-work.jpg",
+      "seedPath": "assets/seeds/deep-work.json",
+      "sizeBytes": 3305609
+    },
+    {
+      "slug": "how-to-win-friends",
+      "title": "How to Win Friends and Influence People",
+      "author": "Dale Carnegie",
+      "pages": 263,
+      "chunkCount": 678,
+      "coverPath": "assets/covers/how-to-win-friends.jpg",
+      "seedPath": "assets/seeds/how-to-win-friends.json",
+      "sizeBytes": 3349068
+    },
+    {
+      "slug": "48-laws-of-power",
+      "title": "The 48 Laws of Power",
+      "author": "Robert Greene",
+      "pages": 476,
+      "chunkCount": 1973,
+      "coverPath": "assets/covers/48-laws-of-power.jpg",
+      "seedPath": "assets/seeds/48-laws-of-power.json",
+      "sizeBytes": 9961036
+    },
+    {
+      "slug": "art-of-war",
+      "title": "The Art of War",
+      "author": "Sun Tzu",
+      "pages": 130,
+      "chunkCount": 471,
+      "coverPath": "assets/covers/art-of-war.jpg",
+      "seedPath": "assets/seeds/art-of-war.json",
+      "sizeBytes": 2330262
+    }
+  ]
+}
