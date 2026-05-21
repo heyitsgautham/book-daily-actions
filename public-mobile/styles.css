@@ -836,7 +836,7 @@ body.kb-open .tabbar { transform: translateY(110%); }
 .sheet-sub { font-size: 14.5px; color: var(--ink-soft); margin: 0 0 16px; line-height: 1.4; }
 .sheet textarea {
   width: 100%; padding: 10px 12px; border-radius: var(--r-sm);
-  border: 1px solid var(--rule); background: var(--paper);
+  border: 1px solid var(--rule); background: var(--paper); color: var(--ink);
   font-size: 14px; font-family: 'Fraunces', serif; font-style: italic;
   resize: vertical; min-height: 64px; margin-top: 12px;
 }
