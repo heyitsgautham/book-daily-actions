@@ -52,15 +52,36 @@ export function openVoiceSheet({ onSubmit, onSkip, onSurprise }) {
     }
     tapHaptic('medium');
     if (recording) {
-      try { recognizer.stop(); } catch {}
+      recording = false;
+      orb.classList.remove('is-rec');
+      stateEl.textContent = ta.value ? 'Tap to add more' : 'Tap to start';
+      Promise.resolve(recognizer.stop()).catch(() => {});
       return;
     }
-    finalBuf = '';
+    const seed = (ta.value || '').trim();
     recognizer = createRecognizer({
-      onInterim: t => { ta.value = (finalBuf + ' ' + t).trim(); },
-      onFinal: t => { finalBuf = t; ta.value = t; },
-      onError: () => { recording = false; orb.classList.remove('is-rec'); stateEl.textContent = 'Voice error — try typing'; },
-      onEnd: () => { recording = false; orb.classList.remove('is-rec'); stateEl.textContent = 'Tap to add more'; },
+      onInterim: t => {
+        const live = (t || '').trim();
+        ta.value = seed ? (seed + ' ' + live).trim() : live;
+      },
+      onFinal: t => {
+        const final = (t || '').trim();
+        if (final) ta.value = seed ? (seed + ' ' + final).trim() : final;
+      },
+      onError: (code) => {
+        recording = false; orb.classList.remove('is-rec');
+        const msg =
+          code === 'not-allowed' || code === 'service-not-allowed' ? 'Mic blocked — allow in settings or type below'
+          : code === 'network' ? "Network error — type below"
+          : code === 'no-speech' ? "Didn't catch that — tap again or type"
+          : 'Voice unavailable — type below';
+        stateEl.textContent = msg;
+      },
+      onEnd: () => {
+        recording = false;
+        orb.classList.remove('is-rec');
+        stateEl.textContent = ta.value ? 'Tap to add more' : 'Tap to start';
+      },
     });
     if (!recognizer) { stateEl.textContent = 'Voice not supported'; return; }
     recognizer.start();
