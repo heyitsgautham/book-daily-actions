@@ -194,6 +194,39 @@ export function getStats() {
   return { books: indexedBooks, done, skipped, postponed, daysActive: Object.keys(log).length };
 }
 
+// Consecutive-day streak. A day counts if >= 1 action was marked done.
+// Grace: at most one missed day is forgiven per trailing 7 days, so the
+// streak survives a single slip without resetting to zero.
+export function getStreak() {
+  const log = JSON.parse(localStorage.getItem('dailypage:log:v1') || '{}');
+  const active = new Set();
+  for (const [d, v] of Object.entries(log)) if ((v.done || 0) > 0) active.add(d);
+  const today = todayISO();
+  const p = loadPlan();
+  if (p && p.date === today && p.items.some(it => it.status === 'done')) active.add(today);
+
+  let streak = 0;
+  let graceUsed = false;
+  let lastMiss = -99;
+  let pendingGrace = false;
+  // Today still in progress shouldn't break a live streak — start at yesterday.
+  const start = active.has(today) ? 0 : 1;
+  for (let i = start; i < 400; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const iso = d.toISOString().slice(0, 10);
+    if (active.has(iso)) {
+      streak++;
+      // A forgiven miss only counts as grace if the streak continued past it.
+      if (pendingGrace) { graceUsed = true; pendingGrace = false; }
+      continue;
+    }
+    if (i - lastMiss >= 7) { lastMiss = i; pendingGrace = true; continue; }
+    break;
+  }
+  return { streak, graceUsed };
+}
+
 // Persist counters when leaving a day. Called by app boot when we detect a day rollover.
 export function rollupYesterdayIfNeeded() {
   const p = loadPlan();

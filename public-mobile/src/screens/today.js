@@ -2,7 +2,7 @@
 import {
   getBook, getBooks, getRoutine, getPlanShell,
   generateTodayPlan, setPlanItemStatus, regenPlanItem,
-  subscribe, hasIndexedBooks,
+  subscribe, hasIndexedBooks, getStreak,
 } from '../state/store.js';
 import { hasApiKey } from '../services/gemini.js';
 import { escapeHtml, todayLong, tapHaptic } from '../services/util.js';
@@ -112,6 +112,7 @@ export function TodayScreen(_props, ctx) {
         <div class="today-top">
           <div class="td-eyebrow">TODAY · ${todayLong().toUpperCase()}</div>
           <div class="td-day">${String(doy).padStart(3, '0')}<span>day of the year</span></div>
+          ${streakChipHTML()}
         </div>
         <div class="today-empty">
           <h2>Let's curate today.</h2>
@@ -138,6 +139,7 @@ export function TodayScreen(_props, ctx) {
       <div class="today-top">
         <div class="td-eyebrow">TODAY · ${todayLong().toUpperCase()}</div>
         <div class="td-day">${String(doy).padStart(3, '0')}<span>day of the year</span></div>
+        ${streakChipHTML()}
         ${plan.transcript ? `<div class="td-routine">For: <em>${escapeHtml(truncateMid(plan.transcript, 96))}</em></div>` : ''}
         <div class="td-tools">
           <button class="chip-btn" id="t-revoice">
@@ -168,6 +170,18 @@ export function TodayScreen(_props, ctx) {
 
     el.querySelectorAll('.plan-item').forEach(li => {
       const id = li.dataset.id;
+      const srcToggle = li.querySelector('.pi-src-toggle');
+      if (srcToggle) {
+        srcToggle.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const quote = li.querySelector('.pi-quote');
+          const open = quote.hasAttribute('hidden');
+          quote.toggleAttribute('hidden', !open);
+          srcToggle.setAttribute('aria-expanded', String(open));
+          srcToggle.classList.toggle('is-open', open);
+          tapHaptic('light'); playSfx('tap');
+        });
+      }
       li.querySelectorAll('.pi-btn').forEach(btn => {
         btn.addEventListener('click', async (e) => {
           e.stopPropagation();
@@ -205,6 +219,19 @@ export function TodayScreen(_props, ctx) {
         <div class="spinner-lg"></div>
         <h3>Curating your day…</h3>
         <p>Searching passages · drafting actions.</p>
+      </div>`;
+  }
+
+  function streakChipHTML() {
+    const { streak, graceUsed } = getStreak();
+    if (streak < 2) return '';
+    return `
+      <div class="td-streak">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2c1 3-1 4.2-1 6.2 0 1.2.9 2 2 2 1.2 0 2-1 2-2.8 2 1.8 3.2 4 3.2 6.9a7.4 7.4 0 0 1-14.4 0c0-3 1.8-5.7 5-7.9 1.2-.8 3.2-1.4 3.2-4.4z"/>
+        </svg>
+        <span>${streak} day streak</span>
+        ${graceUsed ? '<i class="td-grace" title="Grace day used"></i>' : ''}
       </div>`;
   }
 

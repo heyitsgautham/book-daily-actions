@@ -3,6 +3,7 @@ import { createHeader } from '../components/header.js';
 import { getApiKey, setApiKey } from '../services/gemini.js';
 import { isSfxEnabled, setSfxEnabled, playSfx } from '../services/sfx.js';
 import { getTheme, setTheme } from '../services/theme.js';
+import { isNotifySupported, getNotifyConfig, setNotifyEnabled, setNotifyTime } from '../services/notify.js';
 import { escapeHtml, tapHaptic } from '../services/util.js';
 import { toast } from '../components/toast.js';
 import { subscribe } from '../state/store.js';
@@ -28,6 +29,8 @@ export function ProfileScreen() {
   function render() {
     const key = getApiKey();
     const sfxOn = isSfxEnabled();
+    const notifySupported = isNotifySupported();
+    const notify = getNotifyConfig();
     scroll.innerHTML = `
       <section class="prof-card">
         <div class="prof-eyebrow">GEMINI API KEY</div>
@@ -71,6 +74,27 @@ export function ProfileScreen() {
           </div>
         </div>
       </section>
+
+      ${notifySupported ? `
+      <section class="prof-card">
+        <div class="prof-eyebrow">MORNING NOTIFICATION</div>
+        <div class="settings-row">
+          <div>
+            <div class="set-title">Daily reminder</div>
+            <div class="set-sub">A nudge each morning that today's page is ready.</div>
+          </div>
+          <button class="toggle ${notify.enabled ? 'is-on' : ''}" id="notify-toggle" aria-pressed="${notify.enabled}">
+            <span class="toggle-knob"></span>
+          </button>
+        </div>
+        <div class="settings-row" id="notify-time-row" style="margin-top:12px" ${notify.enabled ? '' : 'hidden'}>
+          <div>
+            <div class="set-title">Time</div>
+            <div class="set-sub">When the reminder arrives.</div>
+          </div>
+          <input type="time" id="notify-time" class="time-in" value="${escapeHtml(notify.time)}" />
+        </div>
+      </section>` : ''}
 
       <section class="prof-card">
         <div class="prof-eyebrow">ABOUT</div>
@@ -121,6 +145,41 @@ export function ProfileScreen() {
         render();
       });
     });
+
+    const notifyToggle = scroll.querySelector('#notify-toggle');
+    if (notifyToggle) {
+      notifyToggle.addEventListener('click', async () => {
+        const wantOn = !getNotifyConfig().enabled;
+        tapHaptic('light');
+        try {
+          const cfg = await setNotifyEnabled(wantOn);
+          if (cfg.enabled) toast(`Reminder set for ${cfg.time}.`, 'ok');
+          else if (!wantOn) toast('Reminder off.', 'ok');
+        } catch (err) {
+          if (err.message === 'permission-denied') {
+            toast('Allow notifications in system settings first.', 'err');
+            playSfx('error');
+          } else {
+            toast('Could not set reminder.', 'err');
+          }
+        }
+        render();
+      });
+    }
+
+    const notifyTime = scroll.querySelector('#notify-time');
+    if (notifyTime) {
+      notifyTime.addEventListener('change', async () => {
+        if (!/^\d{2}:\d{2}$/.test(notifyTime.value)) return;
+        try {
+          const cfg = await setNotifyTime(notifyTime.value);
+          toast(`Reminder set for ${cfg.time}.`, 'ok');
+          tapHaptic('light');
+        } catch {
+          toast('Could not update time.', 'err');
+        }
+      });
+    }
   }
 
   const unsub = subscribe(render);
