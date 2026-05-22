@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">DailyPage</string>
+    <string name="greeting_eyebrow">DAILYPAGE · V2</string>
+    <string name="greeting_title">Native rewrite, scaffold up.</string>
+    <string name="greeting_body">Compose + Hilt + Room + Robolectric. Tests run on JVM and emulator.</string>
+</resources>
