@@ -656,6 +656,31 @@ body.kb-open .tabbar { transform: translateY(110%); }
   color: var(--ink); font-family: 'JetBrains Mono', monospace;
   font-size: 14px; font-weight: 600;
 }
+.apd-readout {
+  flex-shrink: 0; min-width: 48px; text-align: center;
+  font-family: 'Fraunces', serif; font-size: 32px; font-weight: 600;
+  color: var(--amber); line-height: 1;
+}
+.apd-slider {
+  width: 100%; margin-top: 16px; height: 24px;
+  -webkit-appearance: none; appearance: none; background: transparent;
+}
+.apd-slider::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 999px; background: var(--rule);
+}
+.apd-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--amber); border: 3px solid var(--paper);
+  box-shadow: 0 2px 6px rgba(0,0,0,.2);
+  margin-top: -9px;
+}
+.apd-slider::-moz-range-track { height: 4px; border-radius: 999px; background: var(--rule); }
+.apd-slider::-moz-range-thumb {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--amber); border: 3px solid var(--paper);
+  box-shadow: 0 2px 6px rgba(0,0,0,.2);
+}
 .toggle {
   width: 52px; height: 32px; border-radius: 999px;
   background: var(--paper-3); position: relative;

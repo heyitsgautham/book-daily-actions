@@ -2,7 +2,7 @@
 import {
   getBook, getBooks, getRoutine, getPlanShell,
   generateTodayPlan, setPlanItemStatus, regenPlanItem,
-  subscribe, hasIndexedBooks, getStreak,
+  subscribe, hasIndexedBooks, getStreak, getActionsPerDay,
 } from '../state/store.js';
 import { hasApiKey } from '../services/gemini.js';
 import { escapeHtml, todayLong, tapHaptic } from '../services/util.js';
@@ -116,7 +116,7 @@ export function TodayScreen(_props, ctx) {
         </div>
         <div class="today-empty">
           <h2>Let's curate today.</h2>
-          <p>Tell me about your day. We'll pull 5 actions from your books that fit.</p>
+          <p>Tell me about your day. We'll pull ${getActionsPerDay()} actions from your books that fit.</p>
           <div class="td-cta-row">
             <button class="cta-lg" id="t-voice">Dictate routine</button>
             <button class="ghost-btn" id="t-surprise">Surprise me</button>
@@ -162,7 +162,7 @@ export function TodayScreen(_props, ctx) {
       <p class="td-hint">${
         items.every(i => i.status && i.status !== 'pending')
           ? 'Whole page done. Come back tomorrow.'
-          : 'Five small actions. Do what you can.'
+          : `${items.length} small actions. Do what you can.`
       }</p>`;
 
     el.querySelector('#t-revoice').addEventListener('click', () => { tapHaptic('light'); playSfx('tap'); askRoutine(); });

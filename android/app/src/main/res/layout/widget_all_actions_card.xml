@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/card_body"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_bg"
+    android:padding="20dp">
+
+    <TextView
+        android:id="@+id/card_eyebrow"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="#C8551E"
+        android:textSize="10sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.18"
+        android:fontFamily="monospace"
+        android:maxLines="1" />
+
+    <TextView
+        android:id="@+id/card_action"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="10dp"
+        android:textColor="#14110E"
+        android:textSize="17sp"
+        android:fontFamily="serif"
+        android:lineSpacingMultiplier="1.18"
+        android:maxLines="6"
+        android:ellipsize="end" />
+
+    <TextView
+        android:id="@+id/card_book"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:textColor="#8A8378"
+        android:textSize="11.5sp"
+        android:maxLines="1"
+        android:ellipsize="end" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <ImageView
+            android:id="@+id/card_prev"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:padding="8dp"
+            android:src="@drawable/widget_arrow_left"
+            android:contentDescription="Previous" />
+
+        <ImageView
+            android:id="@+id/card_next"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="4dp"
+            android:padding="8dp"
+            android:src="@drawable/widget_arrow_right"
+            android:contentDescription="Next" />
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <FrameLayout
+            android:id="@+id/card_done"
+            android:layout_width="40dp"
+            android:layout_height="40dp">
+
+            <FrameLayout
+                android:id="@+id/card_done_bg"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/widget_tick_outline" />
+
+            <ImageView
+                android:id="@+id/card_done_check"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:padding="9dp"
+                android:src="@drawable/widget_check"
+                android:visibility="gone"
+                android:contentDescription="Mark done" />
+        </FrameLayout>
+    </LinearLayout>
+</LinearLayout>

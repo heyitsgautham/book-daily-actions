@@ -6,7 +6,7 @@ import { getTheme, setTheme } from '../services/theme.js';
 import { isNotifySupported, getNotifyConfig, setNotifyEnabled, setNotifyTime } from '../services/notify.js';
 import { escapeHtml, tapHaptic } from '../services/util.js';
 import { toast } from '../components/toast.js';
-import { subscribe } from '../state/store.js';
+import { subscribe, getActionsPerDay, setActionsPerDay, ACTIONS_PER_DAY_RANGE } from '../state/store.js';
 
 function maskKey(k) {
   if (!k) return '';
@@ -31,6 +31,8 @@ export function ProfileScreen() {
     const sfxOn = isSfxEnabled();
     const notifySupported = isNotifySupported();
     const notify = getNotifyConfig();
+    const apd = getActionsPerDay();
+    const { min: apdMin, max: apdMax } = ACTIONS_PER_DAY_RANGE;
     scroll.innerHTML = `
       <section class="prof-card">
         <div class="prof-eyebrow">GEMINI API KEY</div>
@@ -73,6 +75,19 @@ export function ProfileScreen() {
             `).join('')}
           </div>
         </div>
+      </section>
+
+      <section class="prof-card">
+        <div class="prof-eyebrow">DAILY PLAN</div>
+        <div class="settings-row">
+          <div>
+            <div class="set-title">Actions per day</div>
+            <div class="set-sub">How many small actions to surface each morning. Takes effect tomorrow.</div>
+          </div>
+          <div class="apd-readout"><span id="apd-val">${apd}</span></div>
+        </div>
+        <input type="range" id="apd-slider" class="apd-slider"
+          min="${apdMin}" max="${apdMax}" step="1" value="${apd}" />
       </section>
 
       ${notifySupported ? `
@@ -145,6 +160,20 @@ export function ProfileScreen() {
         render();
       });
     });
+
+    const apdSlider = scroll.querySelector('#apd-slider');
+    const apdVal = scroll.querySelector('#apd-val');
+    if (apdSlider) {
+      apdSlider.addEventListener('input', () => {
+        apdVal.textContent = apdSlider.value;
+      });
+      apdSlider.addEventListener('change', () => {
+        const v = setActionsPerDay(apdSlider.value);
+        apdVal.textContent = v;
+        toast(`Tomorrow's plan: ${v} actions.`, 'ok');
+        tapHaptic('light');
+      });
+    }
 
     const notifyToggle = scroll.querySelector('#notify-toggle');
     if (notifyToggle) {

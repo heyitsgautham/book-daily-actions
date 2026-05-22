@@ -2,6 +2,7 @@
 import { isVoiceSupported, createRecognizer } from '../services/voice.js';
 import { playSfx } from '../services/sfx.js';
 import { tapHaptic, escapeHtml } from '../services/util.js';
+import { getActionsPerDay } from '../state/store.js';
 
 export function openVoiceSheet({ onSubmit, onSkip, onSurprise }) {
   const sheet = document.createElement('div');
@@ -24,7 +25,7 @@ export function openVoiceSheet({ onSubmit, onSkip, onSurprise }) {
       </div>
       <textarea id="vs-text" placeholder="…or type it" rows="3"></textarea>
       <div class="sheet-actions">
-        <button class="cta-lg" id="vs-go">Curate my 5 actions</button>
+        <button class="cta-lg" id="vs-go">Curate my ${getActionsPerDay()} actions</button>
         <button class="ghost-btn" id="vs-surprise">Surprise me instead</button>
         <button class="text-btn" id="vs-skip">Skip for today</button>
       </div>

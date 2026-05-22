@@ -11,10 +11,25 @@ import { putChunks, deleteByBook, countByBook } from '../services/vectorStore.js
 import { buildDailyPlan } from '../services/rag.js';
 import { fetchCoverUrl } from '../services/covers.js';
 import { listSeeds, loadSeed } from '../services/seeds.js';
-import { updateWidget } from '../services/widget.js';
+import { updateWidget, drainWidgetDoneQueue } from '../services/widget.js';
 
 const PLAN_KEY = 'dailypage:plan:v2';
 const ROUTINE_KEY = 'dailypage:routine:v2';
+const COUNT_KEY = 'dailypage:actions-per-day:v1';
+const COUNT_MIN = 3, COUNT_MAX = 10, COUNT_DEFAULT = 5;
+
+export function getActionsPerDay() {
+  const n = parseInt(localStorage.getItem(COUNT_KEY), 10);
+  if (Number.isFinite(n) && n >= COUNT_MIN && n <= COUNT_MAX) return n;
+  return COUNT_DEFAULT;
+}
+export function setActionsPerDay(n) {
+  const v = Math.min(COUNT_MAX, Math.max(COUNT_MIN, parseInt(n, 10) || COUNT_DEFAULT));
+  localStorage.setItem(COUNT_KEY, String(v));
+  emit();
+  return v;
+}
+export const ACTIONS_PER_DAY_RANGE = { min: COUNT_MIN, max: COUNT_MAX, default: COUNT_DEFAULT };
 
 const listeners = new Set();
 let books = loadBooks();
@@ -75,20 +90,43 @@ function loadPlan() {
 }
 function savePlan(p) { localStorage.setItem(PLAN_KEY, JSON.stringify(p)); syncWidget(); }
 
-// Mirror today's first undone action into the home-screen widget.
+// Mirror every plan item — with its current status — into the home-screen
+// widget. The widget shows the full set so progress is visible, with done /
+// skipped / postponed cards visually muted.
 export function syncWidget() {
   const p = loadPlan();
   if (!p || p.date !== todayISO() || !p.items || !p.items.length) {
-    updateWidget({ hasPlan: false });
+    updateWidget({ hasPlan: false, items: [] });
     return;
   }
-  const next = p.items.find(it => !it.status || it.status === 'pending');
-  if (!next) {
-    updateWidget({ hasPlan: true, action: 'Every action done. Rest easy.', book: '' });
-    return;
+  const items = p.items.map(it => {
+    const book = getBook(it.bookId);
+    return {
+      id: it.id,
+      action: it.action,
+      book: (book && book.title) || '',
+      status: it.status || 'pending',
+    };
+  });
+  updateWidget({ hasPlan: true, items });
+}
+
+// Apply any tick taps the user made on the widget while the app was closed.
+// Each id in the queue represents one toggle (pending ↔ done). Native already
+// deduplicates even taps to zero, so applying each id once is correct.
+export async function applyWidgetDoneQueue() {
+  const ids = await drainWidgetDoneQueue();
+  if (!ids.length) return;
+  const plan = loadPlan();
+  if (!plan || plan.date !== todayISO()) return;
+  let dirty = false;
+  for (const id of ids) {
+    const it = plan.items.find(x => x.id === id);
+    if (!it) continue;
+    it.status = it.status === 'done' ? 'pending' : 'done';
+    dirty = true;
   }
-  const book = getBook(next.bookId);
-  updateWidget({ hasPlan: true, action: next.action, book: (book && book.title) || '' });
+  if (dirty) savePlan(plan);
 }
 
 // Returns the current plan if today's; otherwise carries over any postponed items
@@ -118,7 +156,8 @@ export async function generateTodayPlan({ surprise = false } = {}) {
   const transcript = surprise ? '' : (routine?.transcript || '');
   const shell = getPlanShell();
   const carried = shell?.items?.filter(it => it.carried) || [];
-  const remaining = 5 - carried.length;
+  const target = getActionsPerDay();
+  const remaining = target - carried.length;
 
   if (remaining <= 0) {
     return shell;

@@ -15,10 +15,10 @@ ${question}
 Passage:"""
 `);
 
-const SYSTEM_RULES = (
-`You turn book passages into 5 specific actions the user can do TODAY.
+const systemRules = (n) => (
+`You turn book passages into ${n} specific actions the user can do TODAY.
 Rules:
-- Output EXACTLY 5 items in the same order as the Required source_ids.
+- Output EXACTLY ${n} items in the same order as the Required source_ids.
 - For each Required source_id, write ONE action sentence inspired by that passage.
 - Each action: single sentence, imperative, second-person ("you"), <= 22 words.
 - Concrete behaviors over abstractions ("text one old friend" not "be social").
@@ -138,7 +138,7 @@ export async function buildDailyPlan({
 
   const requiredIds = sources.map(s => s.sid).join(', ');
   const userPrompt = (
-`${SYSTEM_RULES}
+`${systemRules(count)}
 
 Today's routine: ${transcript}
 
