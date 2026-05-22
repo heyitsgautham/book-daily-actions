@@ -12,6 +12,7 @@ import { ProfileScreen } from './src/screens/profile.js';
 import { BookDetailScreen } from './src/screens/bookDetail.js';
 import { mountOnboarding, isOnboarded } from './src/screens/onboarding.js';
 import { applyTheme } from './src/services/theme.js';
+import { rescheduleNotify } from './src/services/notify.js';
 
 const TABS = ['today', 'library', 'add', 'stats', 'profile'];
 
@@ -45,6 +46,7 @@ function boot() {
   tabbar.setActive('today');
 
   initNative(nav);
+  rescheduleNotify();
 
   if (!isOnboarded()) {
     mountOnboarding({
@@ -71,6 +73,12 @@ function initNative(nav) {
   if (P.App) {
     P.App.addListener('backButton', () => {
       if (!nav.handleBack()) P.App.exitApp();
+    });
+  }
+
+  if (P.LocalNotifications) {
+    P.LocalNotifications.addListener('localNotificationActionPerformed', () => {
+      nav.switchTab('today');
     });
   }
 
