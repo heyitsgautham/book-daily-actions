@@ -11,6 +11,7 @@ import { putChunks, deleteByBook, countByBook } from '../services/vectorStore.js
 import { buildDailyPlan } from '../services/rag.js';
 import { fetchCoverUrl } from '../services/covers.js';
 import { listSeeds, loadSeed } from '../services/seeds.js';
+import { updateWidget } from '../services/widget.js';
 
 const PLAN_KEY = 'dailypage:plan:v2';
 const ROUTINE_KEY = 'dailypage:routine:v2';
@@ -72,7 +73,23 @@ export function clearRoutine() {
 function loadPlan() {
   try { return JSON.parse(localStorage.getItem(PLAN_KEY)) || null; } catch { return null; }
 }
-function savePlan(p) { localStorage.setItem(PLAN_KEY, JSON.stringify(p)); }
+function savePlan(p) { localStorage.setItem(PLAN_KEY, JSON.stringify(p)); syncWidget(); }
+
+// Mirror today's first undone action into the home-screen widget.
+export function syncWidget() {
+  const p = loadPlan();
+  if (!p || p.date !== todayISO() || !p.items || !p.items.length) {
+    updateWidget({ hasPlan: false });
+    return;
+  }
+  const next = p.items.find(it => !it.status || it.status === 'pending');
+  if (!next) {
+    updateWidget({ hasPlan: true, action: 'Every action done. Rest easy.', book: '' });
+    return;
+  }
+  const book = getBook(next.bookId);
+  updateWidget({ hasPlan: true, action: next.action, book: (book && book.title) || '' });
+}
 
 // Returns the current plan if today's; otherwise carries over any postponed items
 // from yesterday into a new shell with status='postponed' and date=today.
