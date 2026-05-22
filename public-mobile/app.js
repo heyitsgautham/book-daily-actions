@@ -3,7 +3,7 @@ import { Navigator } from './src/navigation/navigator.js';
 import { createTabBar } from './src/navigation/tabbar.js';
 import { setHaptics } from './src/services/util.js';
 import { playSfx } from './src/services/sfx.js';
-import { rollupYesterdayIfNeeded, syncWidget } from './src/state/store.js';
+import { rollupYesterdayIfNeeded, syncWidget, applyWidgetDoneQueue } from './src/state/store.js';
 import { TodayScreen } from './src/screens/today.js';
 import { LibraryScreen } from './src/screens/library.js';
 import { AddScreen } from './src/screens/add.js';
@@ -47,7 +47,7 @@ function boot() {
 
   initNative(nav);
   rescheduleNotify();
-  syncWidget();
+  applyWidgetDoneQueue().then(syncWidget).catch(syncWidget);
 
   if (!isOnboarded()) {
     mountOnboarding({
@@ -74,6 +74,9 @@ function initNative(nav) {
   if (P.App) {
     P.App.addListener('backButton', () => {
       if (!nav.handleBack()) P.App.exitApp();
+    });
+    P.App.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) applyWidgetDoneQueue().then(syncWidget).catch(syncWidget);
     });
   }
 
