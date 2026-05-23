@@ -55,6 +55,14 @@ import com.dailypage.v2.ui.theme.LocalDailyPageTokens
 @Composable
 fun TodayScreen(state: TodayUiState, vm: TodayViewModel) {
     val tokens = LocalDailyPageTokens.current
+    var voiceOpen by remember { mutableStateOf(false) }
+    if (voiceOpen) {
+        VoiceSheet(
+            onDismiss = { voiceOpen = false },
+            onSubmit = { vm.submitTranscript(it) },
+            actionsPerDay = state.actionsPerDay,
+        )
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -106,6 +114,7 @@ fun TodayScreen(state: TodayUiState, vm: TodayViewModel) {
                 )
                 state.items.isEmpty() -> RoutineForm(
                     onSubmit = vm::submitTranscript,
+                    onOpenVoice = { voiceOpen = true },
                     tokens = tokens,
                     actionsPerDay = state.actionsPerDay,
                 )
@@ -153,6 +162,7 @@ private fun EmptyState(hint: String, tokens: com.dailypage.v2.ui.theme.DailyPage
 @Composable
 private fun RoutineForm(
     onSubmit: (String) -> Unit,
+    onOpenVoice: () -> Unit,
     tokens: com.dailypage.v2.ui.theme.DailyPageTokens,
     actionsPerDay: Int,
 ) {
@@ -178,12 +188,17 @@ private fun RoutineForm(
             textStyle = TextStyle(color = tokens.ink, fontSize = 15.sp),
         )
         Spacer(Modifier.height(12.dp))
-        Button(
-            onClick = { onSubmit(transcript) },
-            colors = ButtonDefaults.buttonColors(containerColor = tokens.amber, contentColor = tokens.paper),
-            modifier = Modifier.testTag("submit-routine"),
-        ) {
-            Text("Curate my $actionsPerDay actions")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = { onSubmit(transcript) },
+                colors = ButtonDefaults.buttonColors(containerColor = tokens.amber, contentColor = tokens.paper),
+                modifier = Modifier.testTag("submit-routine"),
+            ) { Text("Curate my $actionsPerDay actions") }
+            Button(
+                onClick = onOpenVoice,
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = tokens.amber),
+                modifier = Modifier.testTag("open-voice"),
+            ) { Text("🎤 Speak") }
         }
         Spacer(Modifier.height(8.dp))
         Button(

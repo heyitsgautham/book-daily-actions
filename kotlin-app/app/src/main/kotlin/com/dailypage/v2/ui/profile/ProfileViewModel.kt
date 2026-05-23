@@ -2,10 +2,12 @@ package com.dailypage.v2.ui.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import android.content.Context
 import com.dailypage.v2.AppContainer
 import com.dailypage.v2.data.Settings
 import com.dailypage.v2.data.SettingsRepository
 import com.dailypage.v2.data.ThemeMode
+import com.dailypage.v2.notifications.MorningReminder
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -60,6 +62,13 @@ class ProfileViewModel(
     fun toggleSfx(on: Boolean) = viewModelScope.launch { settings.setSfxEnabled(on) }
     fun setTheme(mode: ThemeMode) = viewModelScope.launch { settings.setTheme(mode) }
     fun setActionsPerDay(n: Int) = viewModelScope.launch { settings.setActionsPerDay(n) }
-    fun setNotify(enabled: Boolean, time: String) = viewModelScope.launch { settings.setNotify(enabled, time) }
+    fun setNotify(enabled: Boolean, time: String, ctx: Context) = viewModelScope.launch {
+        settings.setNotify(enabled, time)
+        // Mirror into SharedPreferences for the BootReceiver / fire-and-rearm
+        // path which can't reach DataStore without a coroutine scope.
+        ctx.getSharedPreferences("notify_mirror", Context.MODE_PRIVATE).edit()
+            .putBoolean("enabled", enabled).putString("time", time).apply()
+        if (enabled) MorningReminder.schedule(ctx, time) else MorningReminder.cancel(ctx)
+    }
     fun clearMessage() { _message.value = null }
 }

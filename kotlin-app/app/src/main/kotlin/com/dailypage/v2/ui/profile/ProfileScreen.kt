@@ -25,6 +25,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
@@ -38,6 +39,7 @@ import com.dailypage.v2.ui.theme.LocalDailyPageTokens
 @Composable
 fun ProfileScreen(state: ProfileUiState, vm: ProfileViewModel) {
     val tokens = LocalDailyPageTokens.current
+    val ctx = LocalContext.current
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -126,7 +128,7 @@ fun ProfileScreen(state: ProfileUiState, vm: ProfileViewModel) {
                     }
                     Switch(
                         checked = state.settings.notifyEnabled,
-                        onCheckedChange = { vm.setNotify(it, state.settings.notifyTime) },
+                        onCheckedChange = { vm.setNotify(it, state.settings.notifyTime, ctx) },
                         colors = SwitchDefaults.colors(checkedTrackColor = tokens.moss),
                         modifier = Modifier.testTag("notify-toggle"),
                     )
