@@ -980,6 +980,8 @@ body.kb-open .tabbar { transform: translateY(110%); }
   display: flex; align-items: center; gap: 10px;
 }
 .onb-foot-row .cta-md { margin-left: auto; }
+.onb-foot-row .cta-md, .onb-foot-row .text-btn:first-child { white-space: nowrap; }
+.onb-foot-row .text-btn { padding: 6px 4px; }
 .onb-pick { padding-bottom: 8px; }
 .onb-pick-tools { display: flex; justify-content: flex-end; margin: 12px 0 8px; }
 .onb-list {
