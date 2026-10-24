@@ -189,7 +189,7 @@ describe('POST /api/books', () => {
     });
     const res = await request(app)
       .post('/api/books')
-      .attach('pdf', Buffer.from('not a pdf'), 'broken.pdf');
+      .attach('pdf', Buffer.from('%PDF-1.4 truncated'), 'broken.pdf');
     expect(res.status).toBe(500);
     expect(res.body).toEqual({ error: 'bad XRef entry' });
   });
