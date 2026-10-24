@@ -6,7 +6,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL('../../vendor/pdf.worker.min.mjs',
 
 export async function readPdfPages(file, onProgress) {
   const buf = await file.arrayBuffer();
-  const pdf = await pdfjs.getDocument({ data: new Uint8Array(buf) }).promise;
+  const pdf = await pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
   const pages = [];
   for (let i = 1; i <= pdf.numPages; i++) {
     const page = await pdf.getPage(i);

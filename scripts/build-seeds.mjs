@@ -34,7 +34,7 @@ const BASE = process.env.GEMINI_BASE || 'https://generativelanguage.googleapis.c
 // Mirrors public-mobile/src/services/pdf.js: per-page text with Y-coord line breaks.
 async function readPdfPages(pdfPath) {
   const data = new Uint8Array(await readFile(pdfPath));
-  const pdf = await pdfjs.getDocument({ data, disableWorker: true }).promise;
+  const pdf = await pdfjs.getDocument({ data, disableWorker: true, isEvalSupported: false }).promise;
   const pages = [];
   for (let i = 1; i <= pdf.numPages; i++) {
     const page = await pdf.getPage(i);
