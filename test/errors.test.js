@@ -1,0 +1,140 @@
+import fs from 'node:fs';
+import { Writable } from 'node:stream';
+import request from 'supertest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { createApp } from '../src/app.js';
+import { createLogger } from '../src/logger.js';
+import { makeTestApp } from './helpers/tmpApp.js';
+
+let ctx;
+afterEach(() => ctx?.cleanup());
+
+// Collects every JSON line the logger writes.
+function captureLogger() {
+  const lines = [];
+  const destination = new Writable({
+    write(chunk, _enc, done) {
+      lines.push(...chunk.toString().trim().split('\n').map(JSON.parse));
+      done();
+    },
+  });
+  return { logger: createLogger({ level: 'info', destination }), lines };
+}
+
+describe('GET /healthz', () => {
+  it('reports ok while the shelf file is readable and writable', async () => {
+    ctx = makeTestApp();
+    const res = await request(ctx.app).get('/healthz');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ status: 'ok', uptimeSeconds: expect.any(Number) });
+  });
+
+  it('returns 503 when the shelf file is gone', async () => {
+    ctx = makeTestApp();
+    fs.rmSync(ctx.store.file);
+    const res = await request(ctx.app).get('/healthz');
+    expect(res.status).toBe(503);
+    expect(res.body).toEqual({ status: 'error', error: 'Shelf file not accessible' });
+  });
+
+  it('is not written to the request log', async () => {
+    const { logger, lines } = captureLogger();
+    ctx = makeTestApp({ logger });
+    await request(ctx.app).get('/healthz');
+    await request(ctx.app).get('/api/books');
+    expect(lines.map((l) => l.req?.url)).toEqual(['/api/books']);
+  });
+});
+
+describe('error responses', () => {
+  it('logs each request as structured JSON', async () => {
+    const { logger, lines } = captureLogger();
+    ctx = makeTestApp({ logger });
+    await request(ctx.app).get('/api/stats');
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({
+      service: 'dailypage',
+      msg: 'request completed',
+      req: { method: 'GET', url: '/api/stats' },
+      res: { statusCode: 200 },
+    });
+  });
+
+  it('returns 413 as JSON when the PDF is over the size limit', async () => {
+    ctx = makeTestApp({ maxUploadBytes: 1024 * 1024 });
+    const res = await request(ctx.app)
+      .post('/api/books')
+      .attach('pdf', Buffer.alloc(1024 * 1024 + 1), 'big.pdf');
+    expect(res.status).toBe(413);
+    expect(res.body).toEqual({ error: 'PDF is larger than 1 MB' });
+  });
+
+  it('returns 400 as JSON for an upload under the wrong field name', async () => {
+    ctx = makeTestApp();
+    const res = await request(ctx.app)
+      .post('/api/books')
+      .attach('file', Buffer.from('%PDF-1.4'), 'x.pdf');
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: 'Unexpected field' });
+  });
+
+  it('returns 400 for a malformed JSON body', async () => {
+    ctx = makeTestApp();
+    const res = await request(ctx.app)
+      .post('/api/books/book-1/actions/act-1/tried')
+      .set('Content-Type', 'application/json')
+      .send('{"undo":');
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: 'Request body is not valid JSON' });
+  });
+
+  it('returns 413 for a JSON body over 2 MB', async () => {
+    ctx = makeTestApp();
+    const res = await request(ctx.app)
+      .post('/api/books/book-1/actions/act-1/tried')
+      .set('Content-Type', 'application/json')
+      .send(JSON.stringify({ pad: 'x'.repeat(2 * 1024 * 1024) }));
+    expect(res.status).toBe(413);
+    expect(res.body).toEqual({ error: 'Request body is too large' });
+  });
+
+  it('returns JSON 404 for an unknown API route', async () => {
+    ctx = makeTestApp();
+    const res = await request(ctx.app).get('/api/nothing-here');
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ error: 'Unknown API route' });
+  });
+
+  it('logs the parser error when an upload fails', async () => {
+    const { logger, lines } = captureLogger();
+    ctx = makeTestApp({
+      logger,
+      parsePdf: async () => {
+        throw new Error('bad XRef entry');
+      },
+    });
+    await request(ctx.app).post('/api/books').attach('pdf', Buffer.from('%PDF-1.4'), 'b.pdf');
+    const failure = lines.find((l) => l.msg === 'PDF processing failed');
+    expect(failure).toMatchObject({ level: 50, file: 'b.pdf', err: { message: 'bad XRef entry' } });
+  });
+
+  it('hides internal error details behind a generic 500 and logs them', async () => {
+    const { logger, lines } = captureLogger();
+    ctx = makeTestApp({ logger });
+    const store = {
+      file: ctx.store.file,
+      load() {
+        throw new Error('disk on fire');
+      },
+    };
+    const app = createApp({
+      store,
+      uploadDir: ctx.uploadDir,
+      logger,
+    });
+    const res = await request(app).get('/api/stats');
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ error: 'Internal server error' });
+    expect(lines.find((l) => l.msg === 'unhandled error').err.message).toBe('disk on fire');
+  });
+});
