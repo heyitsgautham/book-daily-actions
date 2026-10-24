@@ -13,7 +13,7 @@ datastore = "1.1.1"
 room = "2.6.1"
 ksp = "2.1.0-1.0.29"
 glance = "1.1.1"
-ktor = "2.3.12"
+ktor = "3.6.0"
 serialization = "1.7.3"
 
 junit = "4.13.2"
