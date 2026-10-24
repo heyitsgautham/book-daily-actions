@@ -5,7 +5,7 @@ import multer from 'multer';
 // The package entry point runs a debug harness when it has no parent module,
 // which is always the case under ESM, so import the library file directly.
 import pdfParse from 'pdf-parse/lib/pdf-parse.js';
-import { v4 as uuidv4 } from 'uuid';
+import { computeStats, createBook, pickToday, setTried } from './src/books.js';
 import { extractActions, guessTitle } from './src/extract.js';
 
 const __dirname = import.meta.dirname;
@@ -54,20 +54,13 @@ app.post('/api/books', upload.single('pdf'), async (req, res) => {
       return res.status(422).json({ error: 'Could not extract actions from this PDF.' });
     }
 
-    const book = {
-      id: uuidv4(),
-      title: String(title).trim(),
-      author: String(author).trim(),
-      pages: parsed.numpages || 0,
-      uploadedAt: new Date().toISOString(),
-      actions: actions.map((text, i) => ({
-        id: uuidv4(),
-        text,
-        position: i,
-        tried: false,
-        triedDates: [],
-      })),
-    };
+    const book = createBook({
+      title,
+      author,
+      pages: parsed.numpages,
+      actions,
+      now: new Date(),
+    });
 
     const books = loadBooks();
     books.unshift(book);
@@ -107,47 +100,17 @@ app.post('/api/books/:id/actions/:actionId/tried', (req, res) => {
   const action = book.actions.find(a => a.id === req.params.actionId);
   if (!action) return res.status(404).json({ error: 'Action not found' });
 
-  const today = new Date().toISOString().slice(0, 10);
-  if (req.body.undo) {
-    action.triedDates = (action.triedDates || []).filter(d => d !== today);
-    action.tried = action.triedDates.length > 0;
-  } else {
-    action.triedDates = Array.from(new Set([...(action.triedDates || []), today]));
-    action.tried = true;
-  }
+  setTried(action, { undo: Boolean(req.body.undo), now: new Date() });
   saveBooks(books);
   res.json(action);
 });
 
 app.get('/api/today', (req, res) => {
-  const books = loadBooks();
-  if (!books.length) return res.json(null);
-  // gather all actions
-  const all = [];
-  for (const b of books) {
-    for (const a of b.actions) {
-      all.push({ book: { id: b.id, title: b.title, author: b.author }, action: a });
-    }
-  }
-  if (!all.length) return res.json(null);
-  // deterministic by day-of-year so same pick each day
-  const now = new Date();
-  const start = new Date(now.getFullYear(), 0, 0);
-  const doy = Math.floor((now - start) / 86400000);
-  const idx = doy % all.length;
-  res.json(all[idx]);
+  res.json(pickToday(loadBooks(), new Date()));
 });
 
 app.get('/api/stats', (req, res) => {
-  const books = loadBooks();
-  let total = 0, tried = 0, sessions = 0;
-  const dateSet = new Set();
-  for (const b of books) for (const a of b.actions) {
-    total++;
-    if (a.tried) tried++;
-    for (const d of (a.triedDates || [])) { sessions++; dateSet.add(d); }
-  }
-  res.json({ books: books.length, total, tried, sessions, daysActive: dateSet.size });
+  res.json(computeStats(loadBooks()));
 });
 
 app.listen(PORT, () => {
