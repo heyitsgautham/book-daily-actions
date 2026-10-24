@@ -9,7 +9,7 @@ import { chunkPages } from '../services/chunker.js';
 import { embedBatch, hasApiKey } from '../services/gemini.js';
 import { putChunks, deleteByBook, countByBook } from '../services/vectorStore.js';
 import { buildDailyPlan } from '../services/rag.js';
-import { fetchCoverUrl } from '../services/covers.js';
+import { fetchCoverUrl, resolveStoredCover } from '../services/covers.js';
 import { listSeeds, loadSeed } from '../services/seeds.js';
 import { updateWidget, drainWidgetDoneQueue } from '../services/widget.js';
 
@@ -36,29 +36,14 @@ export const ACTIONS_PER_DAY_RANGE = { min: COUNT_MIN, max: COUNT_MAX, default: 
 const listeners = new Set();
 let books = loadBooks();
 
-// One-shot backfill: any indexed book whose title matches a bundled cover
-// gets its coverUrl swapped to the local asset. Idempotent.
+// Keep stored cover paths in step with the covers that ship in assets/covers/.
+// Idempotent, so it runs on every launch.
 (function backfillCovers() {
-  const BUNDLED = {
-    'atomic habits': 'assets/covers/atomic-habits.jpg',
-    'deep work': 'assets/covers/deep-work.jpg',
-    'how to win friends and influence people': 'assets/covers/how-to-win-friends.jpg',
-    'the 48 laws of power': 'assets/covers/48-laws-of-power.jpg',
-    '48 laws of power': 'assets/covers/48-laws-of-power.jpg',
-    'the art of war': 'assets/covers/art-of-war.jpg',
-    'art of war': 'assets/covers/art-of-war.jpg',
-  };
-  const norm = (t) =>
-    String(t || '')
-      .toLowerCase()
-      .replace(/[^\w\s]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
   let dirty = false;
   for (const b of books) {
-    const bundled = BUNDLED[norm(b.title)];
-    if (bundled && b.coverUrl !== bundled) {
-      b.coverUrl = bundled;
+    const next = resolveStoredCover(b.title, b.coverUrl);
+    if (next !== b.coverUrl) {
+      b.coverUrl = next;
       dirty = true;
     }
   }

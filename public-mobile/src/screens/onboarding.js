@@ -147,8 +147,8 @@ export function mountOnboarding({ onDone }) {
     }
     const books = state.manifest.books;
     if (!state.selected.size) {
-      // default: preselect Atomic Habits + Art of War (smallest + most popular)
-      ['atomic-habits', 'art-of-war'].forEach((s) => state.selected.add(s));
+      // default: preselect every bundled starter book
+      books.forEach((b) => state.selected.add(b.slug));
     }
     const count = state.selected.size;
     const allOn = count === books.length;

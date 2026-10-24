@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 328 500" width="328" height="500">
+  <rect width="328" height="500" fill="#B8480E"/>
+  <rect x="18" y="18" width="292" height="464" fill="none" stroke="#F5EFE3" stroke-width="2"/>
+  <rect x="26" y="26" width="276" height="448" fill="none" stroke="#F5EFE3" stroke-width="0.75"/>
+  <text x="164" y="92" fill="#F0E8D6" font-family="Georgia, 'Times New Roman', serif" font-size="15" letter-spacing="5" text-anchor="middle">SUN TZU</text>
+  <line x1="124" y1="118" x2="204" y2="118" stroke="#F5EFE3" stroke-width="1.5"/>
+  <text x="164" y="220" fill="#F5EFE3" font-family="Georgia, 'Times New Roman', serif" font-size="30" text-anchor="middle">The</text>
+  <text x="164" y="268" fill="#F5EFE3" font-family="Georgia, 'Times New Roman', serif" font-size="54" text-anchor="middle">Art of</text>
+  <text x="164" y="326" fill="#F5EFE3" font-family="Georgia, 'Times New Roman', serif" font-size="54" text-anchor="middle">War</text>
+  <line x1="124" y1="372" x2="204" y2="372" stroke="#F5EFE3" stroke-width="1.5"/>
+  <text x="164" y="430" fill="#F0E8D6" font-family="Georgia, 'Times New Roman', serif" font-size="13" font-style="italic" text-anchor="middle">translated by Lionel Giles, 1910</text>
+</svg>
