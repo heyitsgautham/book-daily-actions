@@ -9,6 +9,13 @@ import { pinoHttp } from 'pino-http';
 import { computeStats, createBook, pickToday, setTried } from './books.js';
 import { extractActions, guessTitle } from './extract.js';
 import { createLogger } from './logger.js';
+import {
+  ValidationError,
+  looksLikePdf,
+  parseOrThrow,
+  triedBodySchema,
+  uploadFieldsSchema,
+} from './validation.js';
 import { parsePdfBuffer } from './pdf.js';
 
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
@@ -57,14 +64,17 @@ export function createApp({
   app.post('/api/books', upload.single('pdf'), async (req, res) => {
     if (!req.file) return res.status(400).json({ error: 'No PDF uploaded' });
     try {
+      const fields = parseOrThrow(uploadFieldsSchema, req.body);
       const buf = fs.readFileSync(req.file.path);
+      if (!looksLikePdf(buf)) {
+        throw new ValidationError([{ path: [], message: 'File is not a PDF' }], 415);
+      }
       const parsed = await parsePdf(buf);
       const title =
-        (req.body.title && req.body.title.trim()) ||
+        fields.title ||
         (parsed.info && parsed.info.Title) ||
         guessTitle(req.file.originalname, parsed.text);
-      const author =
-        (req.body.author && req.body.author.trim()) || (parsed.info && parsed.info.Author) || '';
+      const author = fields.author || (parsed.info && parsed.info.Author) || '';
 
       const actions = extractActions(parsed.text || '');
       if (!actions.length) {
@@ -79,6 +89,9 @@ export function createApp({
       store.save(books);
       res.json(book);
     } catch (err) {
+      if (err instanceof ValidationError) {
+        return res.status(err.status).json({ error: err.message });
+      }
       req.log.error({ err, file: req.file.originalname }, 'PDF processing failed');
       res.status(500).json({ error: err.message || 'Failed to process PDF' });
     } finally {
@@ -104,13 +117,14 @@ export function createApp({
   });
 
   app.post('/api/books/:id/actions/:actionId/tried', (req, res) => {
+    const { undo } = parseOrThrow(triedBodySchema, req.body);
     const books = store.load();
     const book = books.find((b) => b.id === req.params.id);
     if (!book) return res.status(404).json({ error: 'Not found' });
     const action = book.actions.find((a) => a.id === req.params.actionId);
     if (!action) return res.status(404).json({ error: 'Action not found' });
 
-    setTried(action, { undo: Boolean(req.body.undo), now: now() });
+    setTried(action, { undo, now: now() });
     store.save(books);
     res.json(action);
   });
