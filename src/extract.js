@@ -27,7 +27,9 @@ export function cleanText(t) {
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{2,}/g, '\n\n')
     // terminate heading-like lines (no end punct) so they don't merge into next sentence
-    .replace(/([A-Za-z0-9)"'])\n(?=[A-Z])/g, '$1. ');
+    .replace(/([A-Za-z0-9)"'])\n(?=[A-Z])/g, '$1. ')
+    // same for a heading followed by a blank line, keeping the paragraph break
+    .replace(/([A-Za-z0-9)"'])\n\n(?=[A-Z])/g, '$1.\n\n');
 }
 
 export function splitSentences(text) {
@@ -114,7 +116,8 @@ export function guessTitle(filename, text) {
     .filter(Boolean);
   for (const line of cleaned) {
     if (line.length > 3 && line.length < 80 && /[a-zA-Z]/.test(line) && !/\d{4}/.test(line)) {
-      return line;
+      // drop the period cleanText adds to heading lines
+      return line.replace(/\.$/, '');
     }
   }
   return filename.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ');
