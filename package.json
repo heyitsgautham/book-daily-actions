@@ -1,10 +1,10 @@
 {
   "name": "dailypage",
   "version": "1.0.0",
-  "description": "Turn books into 5 daily actionable experiments",
+  "description": "Turn a book PDF into small daily actions, with an Express web app and two Android apps",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
+    "start": "node --env-file-if-exists=.env server.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint . --max-warnings=0",
