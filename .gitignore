@@ -49,3 +49,6 @@ ios/DerivedData/
 .idea/
 *.swp
 *.swo
+
+# Test coverage output
+coverage/
