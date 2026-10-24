@@ -1,0 +1,54 @@
+# Contributing
+
+Thanks for helping with DailyPage.
+This file covers the web server and the JavaScript in `public-mobile/`, which is where CI runs.
+
+## Set up
+
+```bash
+npm ci
+cp .env.example .env   # optional, every setting has a default
+npm start
+```
+
+## Before you open a pull request
+
+Run the same checks CI runs.
+
+```bash
+npm run lint
+npm run format:check
+npm run test:coverage
+npm audit --audit-level=moderate
+```
+
+CI runs them on Node 22 and 24 for every push to `main` and every pull request, and scans the history for secrets with gitleaks.
+A red check blocks the merge.
+
+## How changes should look
+
+- Keep one change per commit, and land a behavior change together with the test that proves it.
+- Write commit subjects as `type(scope): subject`, for example `fix(extract): keep headings out of action text`.
+  Types are `feat`, `fix`, `refactor`, `test`, `docs`, `build`, `ci`, `style`, `perf` and `chore`.
+- For a bug fix, add a failing test first, then make it pass.
+- Route handlers get their dependencies from `createApp`, so a test can pass a temporary store, a fake parser or a fixed clock instead of touching real files.
+- Validate new request input with a zod schema in `src/validation.js`.
+- Log through `req.log` inside routes, never `console.log`.
+- Keep files under 500 lines, and split a module before it grows past that.
+
+## Tests
+
+Put server tests in `test/` and tests for `public-mobile/src/` modules in `test/mobile/`.
+Build PDFs with `test/helpers/makePdf.js` instead of committing PDF files.
+Never commit text from copyrighted books, in tests, seeds or fixtures.
+
+## Secrets
+
+Never commit `.env`, API keys or tokens.
+`.gitignore` already excludes `.env` and `.env.*` except `.env.example`.
+If you add an environment variable, add it to `.env.example` and the README table in the same commit.
+
+## Android apps
+
+The Android projects in `android/` and `kotlin-app/` build with Gradle and need the Android SDK.
+CI does not build them yet, so run `./gradlew :app:testDebugUnitTest` in `kotlin-app/` yourself when you change Kotlin code.
