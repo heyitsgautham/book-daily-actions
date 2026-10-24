@@ -78,7 +78,7 @@ export async function buildDailyPlan({
   const allBookIds =
     scopeBookIds && scopeBookIds.length
       ? scopeBookIds
-      : Array.from(new Set((await cosineTopK(queryVec, 1)).map((c) => c.bookId)));
+      : Array.from(new Set((await cosineTopK(queryVec, Infinity)).map((c) => c.bookId)));
   const PER_BOOK = Math.max(6, Math.ceil(k / Math.max(1, allBookIds.length)) + 3);
   const perBookResults = await Promise.all(
     allBookIds.map((bid) => cosineTopK(queryVec, PER_BOOK + excludeChunkIds.size + 10, [bid])),

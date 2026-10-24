@@ -93,6 +93,11 @@ describe('buildDailyPlan', () => {
     expect(ids).toContain('B-3');
   });
 
+  it('finds every book on the shelf when no scope is given', async () => {
+    const plan = await buildDailyPlan({ routineTranscript: 'x', count: 2 });
+    expect(plan.items.map((i) => i.bookId)).toEqual(['A', 'B']);
+  });
+
   it('only searches the books in scope', async () => {
     await buildDailyPlan({ routineTranscript: 'x', count: 2, scopeBookIds: ['B'] });
     expect(cosineTopK.mock.calls.every((c) => c[2]?.[0] === 'B')).toBe(true);
