@@ -30,8 +30,8 @@ export function createApp({
   });
 
   app.post('/api/books', upload.single('pdf'), async (req, res) => {
+    if (!req.file) return res.status(400).json({ error: 'No PDF uploaded' });
     try {
-      if (!req.file) return res.status(400).json({ error: 'No PDF uploaded' });
       const buf = fs.readFileSync(req.file.path);
       const parsed = await parsePdf(buf);
       const title =
@@ -51,16 +51,13 @@ export function createApp({
       const books = store.load();
       books.unshift(book);
       store.save(books);
-
-      // remove temp upload
-      try {
-        fs.unlinkSync(req.file.path);
-      } catch {}
-
       res.json(book);
     } catch (err) {
       console.error('upload err', err);
       res.status(500).json({ error: err.message || 'Failed to process PDF' });
+    } finally {
+      // The upload is only needed while parsing, whatever the outcome.
+      fs.rm(req.file.path, { force: true }, () => {});
     }
   });
 

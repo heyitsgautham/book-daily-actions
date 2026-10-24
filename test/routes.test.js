@@ -1,5 +1,6 @@
+import fs from 'node:fs';
 import request from 'supertest';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeTestApp, seedBook } from './helpers/tmpApp.js';
 
 const NOW = new Date('2026-03-10T12:00:00Z');
@@ -191,5 +192,28 @@ describe('POST /api/books', () => {
       .attach('pdf', Buffer.from('not a pdf'), 'broken.pdf');
     expect(res.status).toBe(500);
     expect(res.body).toEqual({ error: 'bad XRef entry' });
+  });
+
+  it('deletes the temporary upload whether parsing succeeds or fails', async () => {
+    let mode = 'ok';
+    const { app, uploadDir } = setup({
+      parsePdf: async () => {
+        if (mode === 'throw') throw new Error('boom');
+        if (mode === 'empty') return { text: '', numpages: 1 };
+        return { text: 'Write one honest sentence about your week in a notebook tonight.' };
+      },
+    });
+    for (const [m, status] of [
+      ['ok', 200],
+      ['empty', 422],
+      ['throw', 500],
+    ]) {
+      mode = m;
+      const res = await request(app)
+        .post('/api/books')
+        .attach('pdf', Buffer.from('%PDF-stub'), 'x.pdf');
+      expect(res.status).toBe(status);
+    }
+    await vi.waitFor(() => expect(fs.readdirSync(uploadDir)).toEqual([]));
   });
 });
