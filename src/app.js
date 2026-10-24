@@ -5,8 +5,10 @@
 import fs from 'node:fs';
 import express from 'express';
 import multer from 'multer';
+import { pinoHttp } from 'pino-http';
 import { computeStats, createBook, pickToday, setTried } from './books.js';
 import { extractActions, guessTitle } from './extract.js';
+import { createLogger } from './logger.js';
 import { parsePdfBuffer } from './pdf.js';
 
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
@@ -17,16 +19,39 @@ export function createApp({
   staticDir,
   parsePdf = parsePdfBuffer,
   now = () => new Date(),
+  logger = createLogger({ level: 'silent' }),
+  maxUploadBytes = MAX_UPLOAD_BYTES,
 }) {
   fs.mkdirSync(uploadDir, { recursive: true });
+  const startedAt = Date.now();
 
   const app = express();
+  app.disable('x-powered-by');
+  app.use(
+    pinoHttp({
+      logger,
+      // Container health probes hit this every few seconds.
+      autoLogging: { ignore: (req) => req.url === '/healthz' },
+    }),
+  );
   app.use(express.json({ limit: '2mb' }));
   if (staticDir) app.use(express.static(staticDir));
 
   const upload = multer({
     dest: uploadDir,
-    limits: { fileSize: MAX_UPLOAD_BYTES },
+    limits: { fileSize: maxUploadBytes },
+  });
+
+  // Liveness and readiness in one: the process is up and the shelf file is
+  // readable. Docker's HEALTHCHECK and compose both call this.
+  app.get('/healthz', (req, res) => {
+    try {
+      fs.accessSync(store.file, fs.constants.R_OK | fs.constants.W_OK);
+    } catch (err) {
+      req.log.error({ err }, 'shelf file not accessible');
+      return res.status(503).json({ status: 'error', error: 'Shelf file not accessible' });
+    }
+    res.json({ status: 'ok', uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000) });
   });
 
   app.post('/api/books', upload.single('pdf'), async (req, res) => {
@@ -47,13 +72,14 @@ export function createApp({
       }
 
       const book = createBook({ title, author, pages: parsed.numpages, actions, now: now() });
+      req.log.info({ bookId: book.id, actions: actions.length }, 'book added');
 
       const books = store.load();
       books.unshift(book);
       store.save(books);
       res.json(book);
     } catch (err) {
-      console.error('upload err', err);
+      req.log.error({ err, file: req.file.originalname }, 'PDF processing failed');
       res.status(500).json({ error: err.message || 'Failed to process PDF' });
     } finally {
       // The upload is only needed while parsing, whatever the outcome.
@@ -95,6 +121,34 @@ export function createApp({
 
   app.get('/api/stats', (req, res) => {
     res.json(computeStats(store.load()));
+  });
+
+  app.use('/api', (req, res) => {
+    res.status(404).json({ error: 'Unknown API route' });
+  });
+
+  // Errors thrown or passed to next() by middleware end up here, so clients
+  // always get JSON instead of Express's default HTML error page.
+  app.use((err, req, res, _next) => {
+    if (err instanceof multer.MulterError) {
+      const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+      const error =
+        err.code === 'LIMIT_FILE_SIZE'
+          ? `PDF is larger than ${Math.floor(maxUploadBytes / (1024 * 1024))} MB`
+          : err.message;
+      return res.status(status).json({ error });
+    }
+    if (err.type === 'entity.parse.failed') {
+      return res.status(400).json({ error: 'Request body is not valid JSON' });
+    }
+    if (err.type === 'entity.too.large') {
+      return res.status(413).json({ error: 'Request body is too large' });
+    }
+    if (err.status >= 400 && err.status < 500) {
+      return res.status(err.status).json({ error: err.message });
+    }
+    req.log.error({ err }, 'unhandled error');
+    res.status(500).json({ error: 'Internal server error' });
   });
 
   return app;
