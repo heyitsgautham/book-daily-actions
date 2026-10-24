@@ -1,114 +1,176 @@
 # DailyPage
 
-Turn a book into five things you can actually try — one a day.
+DailyPage turns a book into small things you can try today.
+You give it a PDF, it pulls out action sentences, and it serves one a day until you have tried them all.
 
-Drop a PDF in. The server pulls out five action-flavored sentences and serves one a day on the front page. Mark each as tried; the shelf tracks your reps.
+The repo holds three clients that share that idea.
 
-## Run
+| Folder | What it is | Where books live |
+|---|---|---|
+| `server.js`, `src/`, `public/` | Node and Express web app with a JSON API | `data/books.json` on the server |
+| `public-mobile/`, `android/` | Capacitor Android app, plain JavaScript, no build step | `localStorage` and IndexedDB on the phone |
+| `kotlin-app/` | Native Android rewrite in Kotlin and Jetpack Compose | Room database on the phone |
+
+The web server picks actions with a heuristic sentence scorer and needs no API key.
+The two Android apps embed book passages with Gemini and ask it to write the day's actions, using a key the user pastes in.
+
+## Requirements
+
+- Node.js 22.12 or newer (CI runs 22 and 24)
+- npm 10 or newer
+- Docker with Compose v2, only for the container setup
+- Android Studio or the Android SDK, only for the Android apps
+
+## Install
 
 ```bash
-npm install
+git clone https://github.com/heyitsgautham/book-daily-actions.git
+cd book-daily-actions
+npm ci
+```
+
+## Run the web app
+
+```bash
 npm start
-# → http://localhost:5174
 ```
 
-Port `5174`. PDFs stay on disk in `uploads/` (cleaned after parse). Book state lives in `data/books.json`.
+Open http://localhost:5174, drop in a PDF, and the shelf fills with five actions from it.
+`npm start` loads `.env` when one exists, so copy `.env.example` to `.env` to change any setting.
+Logs go to stdout as one JSON object per line.
+Pipe them through `npx pino-pretty` if you want them readable.
 
-## Android app (APK)
+### Configuration
 
-The mobile build is server-free: it uses the same UI but reads PDFs with
-`pdf.js` in the device and stores books in `localStorage` — nothing leaves the
-phone, no backend needed. It is wrapped with Capacitor.
+The server reads these variables in `src/config.js`.
+Each one is optional, and a bad value stops startup with a message naming it.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `PORT` | `5174` | HTTP port |
+| `HOST` | every interface | Address to bind, for example `127.0.0.1` |
+| `LOG_LEVEL` | `info` | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent` |
+| `DATA_DIR` | `data` | Folder holding `books.json` |
+| `UPLOAD_DIR` | `uploads` | Folder for PDFs while they parse, emptied after each upload |
+
+`GEMINI_API_KEY` and `GEMINI_BASE` in `.env.example` are read only by `scripts/build-seeds.mjs`, never by the server.
+
+## Run with Docker
 
 ```bash
-npm install
-npx cap copy android
-cd android && ./gradlew assembleDebug
-# APK → android/app/build/outputs/apk/debug/app-debug.apk
-# A copy is also placed at ./DailyPage.apk
+docker compose up --build
 ```
 
-Install on a device: `adb install -r DailyPage.apk`, or copy the APK to the
-phone and tap it (enable "install unknown apps").
+Compose builds the image from `Dockerfile`, publishes port 5174, and keeps the shelf on the `dailypage-data` volume.
+The image runs as the `node` user and polls `GET /healthz` as its health check.
+Set `PORT` or `LOG_LEVEL` in `.env` to change them for compose.
 
-### Mobile architecture
+## Test
 
-The mobile build is a true multi-screen app — not a long-scroll webpage. Bottom
-tab navigation, stack push for detail screens, iOS-style transitions, hardware
-back-button handling, haptics, and safe-area support.
-
-```
-public-mobile/
-  index.html               shell with #screen-host root
-  app.js                   bootstrap: navigator + tab bar + Capacitor plugins
-  styles.css               full mobile design system (iOS curves, blur bar)
-  vendor/                  bundled pdf.js
-  src/
-    state/store.js         single source of truth + pub/sub
-    services/
-      storage.js           localStorage
-      pdf.js               pdf.js text extraction (Y-coord line reconstruction)
-      extract.js           action scoring + selection
-      util.js              shared helpers + haptics
-    navigation/
-      navigator.js         tab + stack manager, iOS push/pop, back handling
-      tabbar.js            blur bottom tab bar
-    components/
-      header.js            iOS large-title header (collapses on scroll)
-      cards.js             reusable book / action card markup
-      toast.js             above-tabbar toast
-    services/
-      sfx.js               Web Audio synth SFX (no asset files)
-      voice.js             Web Speech API + theme tagger
-      seed.js              5 starter books with hand-curated actions
-    screens/
-      today.js             daily action hero + regen/skip + theme chips
-      library.js           list of books
-      bookDetail.js        pushed full-screen detail
-      add.js               PDF upload
-      stats.js             progress ring + stats grid
-      profile.js           voice routine + sound toggle + about
+```bash
+npm test               # all tests once
+npm run test:coverage  # same, with a coverage report and thresholds
+npm run test:watch     # rerun on change
 ```
 
-Tabs: **Today · Library · Add · Stats · Profile**. Library push-navigates to
-Book Detail (slide-in + parallax + dim, tab bar tucks away). Hardware back
-pops the stack or returns to Today.
+The suite uses Vitest and Supertest.
+Route tests run the real Express app against a temporary folder, and PDF tests build small PDFs in memory, so no book files are needed.
+`test:coverage` fails if coverage of `src/` drops below 90% of lines, functions and statements or 85% of branches.
+Tests under `test/mobile/` import the Android app's browser modules directly and stub `fetch` and `localStorage`.
 
-The library is seeded on first launch with five starter books (Atomic Habits,
-Deep Work, 48 Laws of Power, The Art of War, How to Win Friends), each with
-five hand-curated actions tagged by theme (focus, discipline, social,
-strategy, courage, habits).
+The Kotlin app has its own JVM unit tests and one instrumented test.
+They need the Android SDK and are not part of CI yet.
 
-The morning **voice routine** on Profile transcribes a few seconds about your
-day, extracts themes from the transcript, and re-ranks the action pool so
-Today's pick matches what you're actually doing. The pick **carries over**
-if you didn't mark it tried; **Regen** picks another, **Skip** parks it for
-later.
+```bash
+cd kotlin-app
+./gradlew :app:testDebugUnitTest
+```
 
-Synthesised **sound effects** play on tab switch, stack push, mark-tried,
-success and error — Web Audio API, no asset files. Toggle in Profile.
+## Lint and format
 
-Capacitor plugins: `@capacitor/app` (back button), `@capacitor/haptics`,
-`@capacitor/keyboard`, `@capacitor/status-bar`, `@capacitor/splash-screen`.
+```bash
+npm run lint          # ESLint, zero warnings allowed
+npm run format:check  # Prettier check
+npm run format        # Prettier write
+```
 
-See `docs/SOUND_DESIGN.md` and `docs/EXTRACTION.md` for the rationale.
-
-## Stack
-
-- Node + Express
-- `pdf-parse` for text extraction
-- Heuristic sentence scoring for action picks (action verbs, "you can…", time markers)
-- Vanilla HTML/CSS/JS — no build step
-- Fraunces + Inter + JetBrains Mono, paper-reading-room palette
+Prettier owns the JavaScript.
+Markdown, HTML and CSS are formatted by hand.
 
 ## API
 
-| Method | Path                                          | What                      |
-|--------|-----------------------------------------------|---------------------------|
-| GET    | `/api/books`                                  | All books                 |
-| POST   | `/api/books`                                  | Upload PDF + extract      |
-| GET    | `/api/books/:id`                              | One book                  |
-| DELETE | `/api/books/:id`                              | Remove                    |
-| POST   | `/api/books/:id/actions/:actionId/tried`      | Mark tried (body `{undo}` to undo) |
-| GET    | `/api/today`                                  | Today's pick (day-of-year rotation) |
-| GET    | `/api/stats`                                  | Aggregate counters        |
+All responses are JSON.
+Errors come back as `{ "error": "message" }` with a 4xx or 5xx status.
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/healthz` | `200 {status: "ok"}` while the shelf file is readable and writable, `503` otherwise |
+| GET | `/api/books` | All books, newest first |
+| POST | `/api/books` | Multipart upload with field `pdf`, plus optional `title` and `author` |
+| GET | `/api/books/:id` | One book |
+| DELETE | `/api/books/:id` | Remove a book |
+| POST | `/api/books/:id/actions/:actionId/tried` | Mark an action tried today, or send `{"undo": true}` to undo |
+| GET | `/api/today` | Today's pick, rotating by day of year, or `null` on an empty shelf |
+| GET | `/api/stats` | Counts of books, actions, tried actions, sessions and active days |
+
+`POST /api/books` answers 400 for a missing file or a title over 300 characters, 413 for a PDF over 50 MB, 415 for a file without a `%PDF-` header, and 422 when the text has no usable sentences.
+
+## Architecture
+
+```
+server.js              reads config, builds the logger and store, starts listening
+src/
+  app.js               createApp(): routes, upload handling, /healthz, JSON error handler
+  config.js            zod schema for environment variables
+  validation.js        zod schemas for request bodies, PDF signature check
+  logger.js            pino logger
+  pdf.js               pdf-parse wrapper
+  extract.js           action sentence scoring and title guessing
+  books.js             book creation, tried toggling, today's pick, stats
+  bookStore.js         JSON file store with atomic writes
+public/                web client, plain HTML, CSS and JavaScript
+test/                  Vitest suites, helpers build temp apps and in-memory PDFs
+```
+
+`createApp` takes its store, upload folder, PDF parser, clock and logger as arguments.
+Production wires the real ones in `server.js`, and tests pass temporary folders and fakes.
+
+`extract.js` scores each sentence up for action verbs, advice phrases, time markers and a readable length, and down for questions, anecdotes and figure references.
+It keeps the five highest scorers that are not near-duplicates of each other.
+`docs/EXTRACTION.md` explains the heuristic and where it fails.
+
+## Android apps
+
+### Capacitor app
+
+`public-mobile/` is the web code for the Capacitor app in `android/`.
+It reads PDFs on the device with a vendored copy of pdf.js, splits them into passages, and stores Gemini embeddings in IndexedDB.
+Each morning it can take a short voice note about your day, retrieve matching passages per book, and ask Gemini for that day's actions.
+`docs/ARCHITECTURE.md` describes the retrieval pipeline.
+
+```bash
+npm ci
+npx cap copy android
+cd android && ./gradlew assembleDebug
+# APK at android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Onboarding offers one prebuilt starter book, Sun Tzu's The Art of War in the public-domain Lionel Giles translation.
+Its passages and embeddings ship in `public-mobile/assets/seeds/`, so it installs without an API key.
+`scripts/build-seeds.mjs` rebuilds seed files from PDFs listed in `scripts/seeds.config.json`.
+It needs `GEMINI_API_KEY` and the source PDFs, which are not in the repo.
+
+### Kotlin app
+
+`kotlin-app/` is a native rewrite with Jetpack Compose, Room, a home-screen widget and a morning notification.
+It ships the same seed files under `kotlin-app/app/src/main/assets/`.
+Open the folder in Android Studio, or build from the command line.
+
+```bash
+cd kotlin-app
+./gradlew assembleDebug
+```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
