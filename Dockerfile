@@ -1,6 +1,6 @@
 # Image for the DailyPage web server (server.js + public/).
 # The Android apps under android/ and kotlin-app/ are built separately.
-FROM node:22-alpine
+FROM node:25-alpine
 
 ENV NODE_ENV=production
 WORKDIR /app
