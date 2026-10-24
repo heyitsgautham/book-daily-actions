@@ -1,0 +1,17 @@
+# Only server.js, src/ and public/ go into the image.
+.git
+.github
+node_modules
+coverage
+data
+uploads
+android
+kotlin-app
+public-mobile
+docs
+scripts
+test
+*.pdf
+*.apk
+.env
+.env.*

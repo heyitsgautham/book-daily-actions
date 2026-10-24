@@ -1,0 +1,17 @@
+# Runs the DailyPage server with its shelf on a named volume.
+#   docker compose up --build
+#   open http://localhost:5174
+services:
+  app:
+    build: .
+    image: dailypage:local
+    ports:
+      - '${PORT:-5174}:5174'
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    volumes:
+      - dailypage-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  dailypage-data:
