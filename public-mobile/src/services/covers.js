@@ -4,21 +4,31 @@
 // Map of normalised "title" → bundled asset. Author is ignored on purpose so
 // alternate authors/translators (e.g. Art of War: Sun Tzu / Lionel Giles) still match.
 const BUNDLED = {
-  'atomic habits': 'assets/covers/atomic-habits.jpg',
-  'deep work': 'assets/covers/deep-work.jpg',
-  'how to win friends and influence people': 'assets/covers/how-to-win-friends.jpg',
-  'the 48 laws of power': 'assets/covers/48-laws-of-power.jpg',
-  '48 laws of power': 'assets/covers/48-laws-of-power.jpg',
-  'the art of war': 'assets/covers/art-of-war.jpg',
-  'art of war': 'assets/covers/art-of-war.jpg',
+  'the art of war': 'assets/covers/art-of-war.svg',
+  'art of war': 'assets/covers/art-of-war.svg',
 };
+const BUNDLED_PREFIX = 'assets/covers/';
 
-function normTitle(t) {
+export function normTitle(t) {
   return String(t || '')
     .toLowerCase()
     .replace(/[^\w\s]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+export function bundledCover(title) {
+  return BUNDLED[normTitle(title)];
+}
+
+// The cover a stored book should show. A bundled title always gets its local
+// asset. A book still pointing at a bundled file that no longer ships gets ''
+// so the card falls back to its letter tile. Anything else is left alone.
+export function resolveStoredCover(title, coverUrl) {
+  const bundled = bundledCover(title);
+  if (bundled) return bundled;
+  if (typeof coverUrl === 'string' && coverUrl.startsWith(BUNDLED_PREFIX)) return '';
+  return coverUrl;
 }
 
 const CACHE = 'dailypage:covers:v1';
@@ -36,7 +46,7 @@ function saveCache(c) {
 // Use search.json to resolve a cover_i, then build covers URL with default=false
 // so a 404 returns 404 instead of a placeholder image.
 export async function fetchCoverUrl(title, author) {
-  const bundled = BUNDLED[normTitle(title)];
+  const bundled = bundledCover(title);
   if (bundled) return bundled;
 
   const cache = loadCache();

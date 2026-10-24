@@ -1,39 +1,11 @@
 {
   "books": [
     {
-      "slug": "atomic-habits",
-      "title": "Atomic Habits",
-      "author": "James Clear",
-      "pdf": "Atomic habits ( PDFDrive ).pdf",
-      "coverPath": "assets/covers/atomic-habits.jpg"
-    },
-    {
-      "slug": "deep-work",
-      "title": "Deep Work",
-      "author": "Cal Newport",
-      "pdf": "Deep Work.pdf",
-      "coverPath": "assets/covers/deep-work.jpg"
-    },
-    {
-      "slug": "how-to-win-friends",
-      "title": "How to Win Friends and Influence People",
-      "author": "Dale Carnegie",
-      "pdf": "31-10-2020-083612How to Win Friends and Influence People - Dale Carnegie.pdf",
-      "coverPath": "assets/covers/how-to-win-friends.jpg"
-    },
-    {
-      "slug": "48-laws-of-power",
-      "title": "The 48 Laws of Power",
-      "author": "Robert Greene",
-      "pdf": "The 48 Laws Of Power ( PDFDrive.com ).pdf",
-      "coverPath": "assets/covers/48-laws-of-power.jpg"
-    },
-    {
       "slug": "art-of-war",
       "title": "The Art of War",
       "author": "Sun Tzu",
       "pdf": "ArtOfWar.pdf",
-      "coverPath": "assets/covers/art-of-war.jpg"
+      "coverPath": "assets/covers/art-of-war.svg"
     }
   ]
 }
