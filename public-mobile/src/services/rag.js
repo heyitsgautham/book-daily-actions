@@ -70,7 +70,7 @@ export async function buildDailyPlan({
   const isBoilerplate = (t) => {
     const s = (t || '').toLowerCase();
     return /project gutenberg|etext|public domain|table of contents|copyright \d{4}|all rights reserved|isbn|library of congress/i.test(s)
-      || /[^a-z0-9\s\.,;:'"\-?!()\[\]]{4,}/i.test(s); // garbled OCR (4+ weird chars in a row)
+      || /[^a-z0-9\s.,;:'"\-?!()[\]]{4,}/i.test(s); // garbled OCR (4+ weird chars in a row)
   };
   const allBookIds = scopeBookIds && scopeBookIds.length
     ? scopeBookIds

@@ -1,7 +1,7 @@
 // Bottom-sheet modal to capture today's routine via voice (with type fallback).
 import { isVoiceSupported, createRecognizer } from '../services/voice.js';
 import { playSfx } from '../services/sfx.js';
-import { tapHaptic, escapeHtml } from '../services/util.js';
+import { tapHaptic } from '../services/util.js';
 import { getActionsPerDay } from '../state/store.js';
 
 export function openVoiceSheet({ onSubmit, onSkip, onSurprise }) {
@@ -33,7 +33,6 @@ export function openVoiceSheet({ onSubmit, onSkip, onSurprise }) {
 
   let recording = false;
   let recognizer = null;
-  let finalBuf = '';
 
   function close() {
     try { recognizer && recognizer.abort(); } catch {}
