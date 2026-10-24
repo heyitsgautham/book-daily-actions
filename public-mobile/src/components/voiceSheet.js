@@ -35,7 +35,9 @@ export function openVoiceSheet({ onSubmit, onSkip, onSurprise }) {
   let recognizer = null;
 
   function close() {
-    try { recognizer && recognizer.abort(); } catch {}
+    try {
+      recognizer && recognizer.abort();
+    } catch {}
     sheet.classList.remove('show');
     setTimeout(() => sheet.remove(), 220);
   }
@@ -60,21 +62,25 @@ export function openVoiceSheet({ onSubmit, onSkip, onSurprise }) {
     }
     const seed = (ta.value || '').trim();
     recognizer = createRecognizer({
-      onInterim: t => {
+      onInterim: (t) => {
         const live = (t || '').trim();
         ta.value = seed ? (seed + ' ' + live).trim() : live;
       },
-      onFinal: t => {
+      onFinal: (t) => {
         const final = (t || '').trim();
         if (final) ta.value = seed ? (seed + ' ' + final).trim() : final;
       },
       onError: (code) => {
-        recording = false; orb.classList.remove('is-rec');
+        recording = false;
+        orb.classList.remove('is-rec');
         const msg =
-          code === 'not-allowed' || code === 'service-not-allowed' ? 'Mic blocked — allow in settings or type below'
-          : code === 'network' ? "Network error — type below"
-          : code === 'no-speech' ? "Didn't catch that — tap again or type"
-          : 'Voice unavailable — type below';
+          code === 'not-allowed' || code === 'service-not-allowed'
+            ? 'Mic blocked — allow in settings or type below'
+            : code === 'network'
+              ? 'Network error — type below'
+              : code === 'no-speech'
+                ? "Didn't catch that — tap again or type"
+                : 'Voice unavailable — type below';
         stateEl.textContent = msg;
       },
       onEnd: () => {
@@ -83,7 +89,10 @@ export function openVoiceSheet({ onSubmit, onSkip, onSurprise }) {
         stateEl.textContent = ta.value ? 'Tap to add more' : 'Tap to start';
       },
     });
-    if (!recognizer) { stateEl.textContent = 'Voice not supported'; return; }
+    if (!recognizer) {
+      stateEl.textContent = 'Voice not supported';
+      return;
+    }
     recognizer.start();
     recording = true;
     orb.classList.add('is-rec');
@@ -92,25 +101,35 @@ export function openVoiceSheet({ onSubmit, onSkip, onSurprise }) {
 
   sheet.querySelector('#vs-go').addEventListener('click', () => {
     const t = (ta.value || '').trim();
-    if (!t) { stateEl.textContent = 'Say or type something first'; tapHaptic('error'); playSfx('error'); return; }
-    playSfx('success'); tapHaptic('success');
+    if (!t) {
+      stateEl.textContent = 'Say or type something first';
+      tapHaptic('error');
+      playSfx('error');
+      return;
+    }
+    playSfx('success');
+    tapHaptic('success');
     close();
     onSubmit?.(t);
   });
 
   sheet.querySelector('#vs-surprise').addEventListener('click', () => {
-    playSfx('tap'); tapHaptic('light');
+    playSfx('tap');
+    tapHaptic('light');
     close();
     onSurprise?.();
   });
 
   sheet.querySelector('#vs-skip').addEventListener('click', () => {
-    playSfx('tap'); tapHaptic('light');
+    playSfx('tap');
+    tapHaptic('light');
     close();
     onSkip?.();
   });
 
-  sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); });
+  sheet.addEventListener('click', (e) => {
+    if (e.target === sheet) close();
+  });
 
   document.body.appendChild(sheet);
   requestAnimationFrame(() => sheet.classList.add('show'));

@@ -77,14 +77,15 @@ export function AddScreen(_props, ctx) {
     dz.classList.add('has-file');
     strong.textContent = f.name;
     const kb = f.size / 1024;
-    sub.textContent = (kb > 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb.toFixed(0) + ' KB') + ' · ready';
+    sub.textContent =
+      (kb > 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb.toFixed(0) + ' KB') + ' · ready';
     btn.disabled = false;
     tapHaptic('light');
   }
 
-  input.addEventListener('change', e => setFile(e.target.files[0] || null));
+  input.addEventListener('change', (e) => setFile(e.target.files[0] || null));
 
-  btn.addEventListener('click', async e => {
+  btn.addEventListener('click', async (e) => {
     e.preventDefault();
     if (!picked || busy) return;
     if (!hasApiKey()) {
@@ -109,9 +110,10 @@ export function AddScreen(_props, ctx) {
           const p = Math.min(1, base + span * (pct || 0));
           fill.style.width = (p * 100).toFixed(1) + '%';
           lbl.textContent = `${PHASE_LABEL[phase] || phase}… ${Math.round(p * 100)}%`;
-        }
+        },
       );
-      tapHaptic('success'); playSfx('success');
+      tapHaptic('success');
+      playSfx('success');
       toast(`Indexed "${book.title}".`, 'ok');
       scroll.querySelector('#in-title').value = '';
       scroll.querySelector('#in-author').value = '';
@@ -119,7 +121,8 @@ export function AddScreen(_props, ctx) {
       ctx.nav.switchTab('today');
     } catch (err) {
       console.error(err);
-      tapHaptic('error'); playSfx('error');
+      tapHaptic('error');
+      playSfx('error');
       toast(err.message || 'Failed to index PDF', 'err');
     } finally {
       busy = false;

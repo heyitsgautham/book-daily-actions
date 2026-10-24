@@ -6,10 +6,15 @@ const CFG_KEY = 'dailypage:notify:v1';
 const NOTIF_ID = 1001;
 
 function plugin() {
-  return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) || null;
+  return (
+    (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) ||
+    null
+  );
 }
 
-export function isNotifySupported() { return !!plugin(); }
+export function isNotifySupported() {
+  return !!plugin();
+}
 
 export function getNotifyConfig() {
   try {
@@ -19,7 +24,9 @@ export function getNotifyConfig() {
   return { enabled: false, time: '07:00' };
 }
 
-function saveConfig(c) { localStorage.setItem(CFG_KEY, JSON.stringify(c)); }
+function saveConfig(c) {
+  localStorage.setItem(CFG_KEY, JSON.stringify(c));
+}
 
 // Cancel any existing schedule, then re-create it if enabled.
 // requestIfNeeded=true asks for permission (use only from a user gesture).
@@ -28,7 +35,9 @@ async function applyNotify(requestIfNeeded) {
   const P = plugin();
   if (!P) return;
   const cfg = getNotifyConfig();
-  try { await P.cancel({ notifications: [{ id: NOTIF_ID }] }); } catch {}
+  try {
+    await P.cancel({ notifications: [{ id: NOTIF_ID }] });
+  } catch {}
   if (!cfg.enabled) return;
 
   let granted = (await P.checkPermissions()).display === 'granted';
@@ -44,12 +53,14 @@ async function applyNotify(requestIfNeeded) {
 
   const [hour, minute] = cfg.time.split(':').map(Number);
   await P.schedule({
-    notifications: [{
-      id: NOTIF_ID,
-      title: "Today's page is ready",
-      body: 'Five small actions from your books. Open when you wake.',
-      schedule: { on: { hour, minute }, allowWhileIdle: true },
-    }],
+    notifications: [
+      {
+        id: NOTIF_ID,
+        title: "Today's page is ready",
+        body: 'Five small actions from your books. Open when you wake.',
+        schedule: { on: { hour, minute }, allowWhileIdle: true },
+      },
+    ],
   });
 }
 

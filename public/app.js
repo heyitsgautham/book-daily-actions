@@ -19,9 +19,17 @@ function todayLong() {
   return new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 }
 function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, m => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[m]));
+  return String(s).replace(
+    /[&<>"']/g,
+    (m) =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[m],
+  );
 }
 function coverIndex(seed) {
   let h = 0;
@@ -34,14 +42,18 @@ function toast(msg, kind = '') {
   t.className = 'toast ' + kind;
   t.hidden = false;
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => { t.hidden = true; }, 3800);
+  toast._t = setTimeout(() => {
+    t.hidden = true;
+  }, 3800);
 }
 
 async function api(path, opts = {}) {
   const res = await fetch(path, opts);
   if (!res.ok) {
     let msg = 'Request failed';
-    try { msg = (await res.json()).error || msg; } catch {}
+    try {
+      msg = (await res.json()).error || msg;
+    } catch {}
     throw new Error(msg);
   }
   return res.json();
@@ -79,11 +91,12 @@ function renderToday() {
   dateEl.textContent = todayLong();
   if (!state.today) {
     heroEl.innerHTML = '<p class="muted">Upload a book to see your first daily action.</p>';
-    cardEl.innerHTML = '<div class="empty muted">Nothing on your shelf yet. Add a book below to get your first page.</div>';
+    cardEl.innerHTML =
+      '<div class="empty muted">Nothing on your shelf yet. Add a book below to get your first page.</div>';
     return;
   }
   const { book, action } = state.today;
-  const triedToday = (action.triedDates || []).includes(new Date().toISOString().slice(0,10));
+  const triedToday = (action.triedDates || []).includes(new Date().toISOString().slice(0, 10));
 
   heroEl.innerHTML = `
     <div>${escapeHtml(truncate(action.text, 140))}</div>
@@ -109,7 +122,7 @@ function renderToday() {
     </div>
     <div class="pc-side">
       <div>
-        <div class="pc-bignum">${String(dayNum).padStart(3,'0')}</div>
+        <div class="pc-bignum">${String(dayNum).padStart(3, '0')}</div>
         <div class="pc-bignum-lbl">Day of year · No. ${(action.position || 0) + 1} of 5</div>
       </div>
     </div>
@@ -125,16 +138,19 @@ function truncate(s, n) {
 
 function renderShelf() {
   const grid = $('#shelf-grid');
-  $('#shelf-count').textContent = `${state.books.length} book${state.books.length === 1 ? '' : 's'}`;
+  $('#shelf-count').textContent =
+    `${state.books.length} book${state.books.length === 1 ? '' : 's'}`;
   if (!state.books.length) {
-    grid.innerHTML = '<div class="empty-shelf muted">Books you add will appear here as little spines on the shelf.</div>';
+    grid.innerHTML =
+      '<div class="empty-shelf muted">Books you add will appear here as little spines on the shelf.</div>';
     return;
   }
-  grid.innerHTML = state.books.map(b => {
-    const cv = coverIndex(b.id);
-    const tried = b.actions.filter(a => a.tried).length;
-    const pct = (tried / b.actions.length) * 100;
-    return `
+  grid.innerHTML = state.books
+    .map((b) => {
+      const cv = coverIndex(b.id);
+      const tried = b.actions.filter((a) => a.tried).length;
+      const pct = (tried / b.actions.length) * 100;
+      return `
       <article class="book-card" data-id="${b.id}">
         <div class="book-cover cv-${cv}">
           <div class="bc-tag">Daily Page · ${b.actions.length} actions</div>
@@ -143,7 +159,7 @@ function renderShelf() {
         <div class="bc-body">
           <div class="bc-author">${b.author ? escapeHtml(b.author) : '<span class="muted">Unknown author</span>'}</div>
           <div class="bc-chips">
-            ${b.actions.map((a,i) => `<span class="bc-chip ${a.tried ? 'done' : ''}">${a.tried ? '✓' : ''} ${String(i+1).padStart(2,'0')}</span>`).join('')}
+            ${b.actions.map((a, i) => `<span class="bc-chip ${a.tried ? 'done' : ''}">${a.tried ? '✓' : ''} ${String(i + 1).padStart(2, '0')}</span>`).join('')}
           </div>
           <div class="bc-progress"><span style="width:${pct}%"></span></div>
           <div class="bc-foot">
@@ -153,9 +169,10 @@ function renderShelf() {
         </div>
       </article>
     `;
-  }).join('');
+    })
+    .join('');
 
-  $$('.book-card').forEach(el => {
+  $$('.book-card').forEach((el) => {
     el.addEventListener('click', () => openBook(el.dataset.id));
   });
 }
@@ -177,7 +194,7 @@ function openBook(id) {
 }
 
 function renderBookDetail(id) {
-  const book = state.books.find(b => b.id === id);
+  const book = state.books.find((b) => b.id === id);
   if (!book) return;
   $('#bd-title').textContent = book.title;
   const cv = coverIndex(book.id);
@@ -192,7 +209,7 @@ function renderBookDetail(id) {
       <div class="bm-bits">
         ${book.pages} pages
         <span class="sep">·</span> Added ${fmtDate(book.uploadedAt)}
-        <span class="sep">·</span> ${book.actions.filter(a => a.tried).length}/${book.actions.length} tried
+        <span class="sep">·</span> ${book.actions.filter((a) => a.tried).length}/${book.actions.length} tried
       </div>
       <div class="bm-actions">
         <button class="link-btn" id="bd-remove" style="color: var(--ink-soft);">Remove from shelf</button>
@@ -200,19 +217,23 @@ function renderBookDetail(id) {
     </div>
   `;
 
-  $('#bd-actions').innerHTML = book.actions.map(a => `
+  $('#bd-actions').innerHTML = book.actions
+    .map(
+      (a) => `
     <li class="action-card ${a.tried ? 'tried' : ''}" data-id="${a.id}">
       <p class="ac-text">${escapeHtml(a.text)}</p>
       <div class="ac-foot">
         <button class="try-btn ${a.tried ? 'done' : ''}" data-book="${book.id}" data-action="${a.id}">
           ${a.tried ? '✓ Tried' : 'Try this'}
         </button>
-        <span class="ac-streak">${a.triedDates && a.triedDates.length ? a.triedDates.length + 'x · last ' + fmtDate(a.triedDates[a.triedDates.length-1]) : 'Not yet'}</span>
+        <span class="ac-streak">${a.triedDates && a.triedDates.length ? a.triedDates.length + 'x · last ' + fmtDate(a.triedDates[a.triedDates.length - 1]) : 'Not yet'}</span>
       </div>
     </li>
-  `).join('');
+  `,
+    )
+    .join('');
 
-  $$('.action-card .try-btn').forEach(b => b.addEventListener('click', onTryClick));
+  $$('.action-card .try-btn').forEach((b) => b.addEventListener('click', onTryClick));
   $('#bd-remove').addEventListener('click', async () => {
     if (!confirm(`Remove "${book.title}" from your shelf?`)) return;
     await fetch(`/api/books/${book.id}`, { method: 'DELETE' });
@@ -261,28 +282,34 @@ function setupUpload() {
     dz.classList.add('has-file');
     dz.querySelector('.dz-text strong').textContent = f.name;
     const kb = (f.size / 1024).toFixed(0);
-    const sz = kb > 1024 ? (kb/1024).toFixed(1) + ' MB' : kb + ' KB';
+    const sz = kb > 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB';
     dz.querySelector('.dz-text span').textContent = sz + ' · ready to extract';
     btn.disabled = false;
   }
 
-  input.addEventListener('change', e => setFile(e.target.files[0] || null));
+  input.addEventListener('change', (e) => setFile(e.target.files[0] || null));
 
-  ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => {
-    e.preventDefault(); e.stopPropagation();
-    dz.classList.add('dragover');
-  }));
-  ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => {
-    e.preventDefault(); e.stopPropagation();
-    dz.classList.remove('dragover');
-  }));
-  dz.addEventListener('drop', e => {
+  ['dragenter', 'dragover'].forEach((ev) =>
+    dz.addEventListener(ev, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dz.classList.add('dragover');
+    }),
+  );
+  ['dragleave', 'drop'].forEach((ev) =>
+    dz.addEventListener(ev, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dz.classList.remove('dragover');
+    }),
+  );
+  dz.addEventListener('drop', (e) => {
     const f = e.dataTransfer.files[0];
     if (f && f.type === 'application/pdf') setFile(f);
     else toast('Only PDF files are supported.', 'err');
   });
 
-  form.addEventListener('submit', async e => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!pickedFile || state.uploading) return;
     state.uploading = true;
@@ -296,8 +323,11 @@ function setupUpload() {
     fd.append('author', $('#in-author').value.trim());
 
     try {
-      const book = await fetch('/api/books', { method: 'POST', body: fd }).then(r => {
-        if (!r.ok) return r.json().then(j => { throw new Error(j.error || 'Upload failed'); });
+      const book = await fetch('/api/books', { method: 'POST', body: fd }).then((r) => {
+        if (!r.ok)
+          return r.json().then((j) => {
+            throw new Error(j.error || 'Upload failed');
+          });
         return r.json();
       });
       toast(`Pulled 5 actions from "${book.title}".`, 'ok');
@@ -319,9 +349,9 @@ function setupUpload() {
 
 // ---------- nav ----------
 function setupNav() {
-  $$('.nav-link').forEach(a => {
+  $$('.nav-link').forEach((a) => {
     a.addEventListener('click', () => {
-      $$('.nav-link').forEach(x => x.classList.remove('active'));
+      $$('.nav-link').forEach((x) => x.classList.remove('active'));
       a.classList.add('active');
     });
   });

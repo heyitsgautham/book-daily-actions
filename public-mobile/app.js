@@ -23,18 +23,18 @@ function boot() {
   const ctx = {};
 
   const registry = {
-    today: p => TodayScreen(p, ctx),
-    library: p => LibraryScreen(p, ctx),
-    add: p => AddScreen(p, ctx),
-    stats: p => StatsScreen(p, ctx),
-    profile: p => ProfileScreen(p, ctx),
-    bookDetail: p => BookDetailScreen(p, ctx),
+    today: (p) => TodayScreen(p, ctx),
+    library: (p) => LibraryScreen(p, ctx),
+    add: (p) => AddScreen(p, ctx),
+    stats: (p) => StatsScreen(p, ctx),
+    profile: (p) => ProfileScreen(p, ctx),
+    bookDetail: (p) => BookDetailScreen(p, ctx),
   };
 
   const nav = new Navigator(host, registry, TABS);
   ctx.nav = nav;
 
-  const tabbar = createTabBar(TABS, t => nav.switchTab(t));
+  const tabbar = createTabBar(TABS, (t) => nav.switchTab(t));
   document.body.appendChild(tabbar.el);
 
   nav.onChange = (activeTab, canGoBack) => {
@@ -64,7 +64,7 @@ function initNative(nav) {
   const P = (cap && cap.Plugins) || {};
 
   if (P.Haptics) {
-    setHaptics(style => {
+    setHaptics((style) => {
       if (style === 'success') P.Haptics.notification({ type: 'SUCCESS' });
       else if (style === 'error') P.Haptics.notification({ type: 'ERROR' });
       else P.Haptics.impact({ style: style === 'medium' ? 'MEDIUM' : 'LIGHT' });
@@ -92,7 +92,9 @@ function initNative(nav) {
   }
 
   // ensure audio context unlock on first tap (Web Audio requires gesture)
-  document.addEventListener('pointerdown', () => playSfx('tap') /* no-op if disabled */, { once: true });
+  document.addEventListener('pointerdown', () => playSfx('tap') /* no-op if disabled */, {
+    once: true,
+  });
 }
 
 if (document.readyState === 'loading') {

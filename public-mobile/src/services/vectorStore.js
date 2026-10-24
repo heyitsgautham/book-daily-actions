@@ -25,7 +25,7 @@ function openDb() {
 }
 
 function tx(mode) {
-  return openDb().then(db => db.transaction(STORE, mode).objectStore(STORE));
+  return openDb().then((db) => db.transaction(STORE, mode).objectStore(STORE));
 }
 
 export async function putChunks(bookId, chunks, embeddings) {
@@ -42,7 +42,9 @@ export async function putChunks(bookId, chunks, embeddings) {
         embedding: embeddings[i], // Float32Array
       };
       const r = store.add(rec);
-      r.onsuccess = () => { if (--pending === 0) resolve(); };
+      r.onsuccess = () => {
+        if (--pending === 0) resolve();
+      };
       r.onerror = () => reject(r.error);
     }
   });
@@ -55,8 +57,10 @@ export async function deleteByBook(bookId) {
     const req = idx.openCursor(IDBKeyRange.only(bookId));
     req.onsuccess = () => {
       const cur = req.result;
-      if (cur) { cur.delete(); cur.continue(); }
-      else resolve();
+      if (cur) {
+        cur.delete();
+        cur.continue();
+      } else resolve();
     };
     req.onerror = () => reject(req.error);
   });
@@ -78,18 +82,23 @@ export async function getAllChunks(scopeBookIds = null) {
     const r = store.getAll();
     r.onsuccess = () => {
       const all = r.result || [];
-      resolve(scopeBookIds ? all.filter(c => scopeBookIds.includes(c.bookId)) : all);
+      resolve(scopeBookIds ? all.filter((c) => scopeBookIds.includes(c.bookId)) : all);
     };
     r.onerror = () => reject(r.error);
   });
 }
 
 function cosine(a, b) {
-  let dot = 0, na = 0, nb = 0;
+  let dot = 0,
+    na = 0,
+    nb = 0;
   const len = Math.min(a.length, b.length);
   for (let i = 0; i < len; i++) {
-    const x = a[i], y = b[i];
-    dot += x * y; na += x * x; nb += y * y;
+    const x = a[i],
+      y = b[i];
+    dot += x * y;
+    na += x * x;
+    nb += y * y;
   }
   if (na === 0 || nb === 0) return 0;
   return dot / (Math.sqrt(na) * Math.sqrt(nb));
@@ -97,7 +106,7 @@ function cosine(a, b) {
 
 export async function cosineTopK(queryVec, k = 12, scopeBookIds = null) {
   const all = await getAllChunks(scopeBookIds);
-  const scored = all.map(c => ({ ...c, score: cosine(queryVec, c.embedding) }));
+  const scored = all.map((c) => ({ ...c, score: cosine(queryVec, c.embedding) }));
   scored.sort((a, b) => b.score - a.score);
   return scored.slice(0, k);
 }

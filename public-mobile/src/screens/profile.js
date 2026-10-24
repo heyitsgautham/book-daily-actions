@@ -3,10 +3,20 @@ import { createHeader } from '../components/header.js';
 import { getApiKey, setApiKey } from '../services/gemini.js';
 import { isSfxEnabled, setSfxEnabled, playSfx } from '../services/sfx.js';
 import { getTheme, setTheme } from '../services/theme.js';
-import { isNotifySupported, getNotifyConfig, setNotifyEnabled, setNotifyTime } from '../services/notify.js';
+import {
+  isNotifySupported,
+  getNotifyConfig,
+  setNotifyEnabled,
+  setNotifyTime,
+} from '../services/notify.js';
 import { escapeHtml, tapHaptic } from '../services/util.js';
 import { toast } from '../components/toast.js';
-import { subscribe, getActionsPerDay, setActionsPerDay, ACTIONS_PER_DAY_RANGE } from '../state/store.js';
+import {
+  subscribe,
+  getActionsPerDay,
+  setActionsPerDay,
+  ACTIONS_PER_DAY_RANGE,
+} from '../state/store.js';
 
 function maskKey(k) {
   if (!k) return '';
@@ -70,9 +80,13 @@ export function ProfileScreen() {
             <div class="set-sub">System follows your phone setting.</div>
           </div>
           <div class="seg" role="tablist" id="theme-seg">
-            ${['system','light','dark'].map(t => `
+            ${['system', 'light', 'dark']
+              .map(
+                (t) => `
               <button role="tab" data-t="${t}" class="seg-btn ${getTheme() === t ? 'is-on' : ''}">${t[0].toUpperCase() + t.slice(1)}</button>
-            `).join('')}
+            `,
+              )
+              .join('')}
           </div>
         </div>
       </section>
@@ -90,7 +104,9 @@ export function ProfileScreen() {
           min="${apdMin}" max="${apdMax}" step="1" value="${apd}" />
       </section>
 
-      ${notifySupported ? `
+      ${
+        notifySupported
+          ? `
       <section class="prof-card">
         <div class="prof-eyebrow">MORNING NOTIFICATION</div>
         <div class="settings-row">
@@ -109,7 +125,9 @@ export function ProfileScreen() {
           </div>
           <input type="time" id="notify-time" class="time-in" value="${escapeHtml(notify.time)}" />
         </div>
-      </section>` : ''}
+      </section>`
+          : ''
+      }
 
       <section class="prof-card">
         <div class="prof-eyebrow">ABOUT</div>
@@ -120,14 +138,19 @@ export function ProfileScreen() {
 
     scroll.querySelector('#key-save').addEventListener('click', () => {
       const v = scroll.querySelector('#key-in').value.trim();
-      if (!v) { toast('Paste a key first.', 'err'); playSfx('error'); return; }
+      if (!v) {
+        toast('Paste a key first.', 'err');
+        playSfx('error');
+        return;
+      }
       if (!/^AIza[\w-]{20,}$/.test(v)) {
-        toast('That doesn\'t look like a Gemini key.', 'err');
+        toast("That doesn't look like a Gemini key.", 'err');
         playSfx('error');
         return;
       }
       setApiKey(v);
-      playSfx('success'); tapHaptic('success');
+      playSfx('success');
+      tapHaptic('success');
       toast('Key saved.', 'ok');
       render();
     });
@@ -140,7 +163,8 @@ export function ProfileScreen() {
     scroll.querySelector('#key-clear')?.addEventListener('click', () => {
       if (!confirm('Remove your Gemini key?')) return;
       setApiKey('');
-      playSfx('tap'); tapHaptic('light');
+      playSfx('tap');
+      tapHaptic('light');
       toast('Key removed.', 'ok');
       render();
     });
@@ -153,10 +177,11 @@ export function ProfileScreen() {
       tapHaptic('light');
     });
 
-    scroll.querySelectorAll('#theme-seg .seg-btn').forEach(btn => {
+    scroll.querySelectorAll('#theme-seg .seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         setTheme(btn.dataset.t);
-        playSfx('toggle'); tapHaptic('light');
+        playSfx('toggle');
+        tapHaptic('light');
         render();
       });
     });

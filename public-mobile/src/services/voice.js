@@ -23,7 +23,11 @@ function createNativeRecognizer(SP, { onInterim, onFinal, onError, onEnd }) {
   let ended = false;
 
   function cleanup() {
-    while (handles.length) { try { handles.pop()?.remove(); } catch {} }
+    while (handles.length) {
+      try {
+        handles.pop()?.remove();
+      } catch {}
+    }
   }
 
   function finish(transcript) {
@@ -37,37 +41,59 @@ function createNativeRecognizer(SP, { onInterim, onFinal, onError, onEnd }) {
   return {
     start: async () => {
       if (started) return;
-      started = true; ended = false;
+      started = true;
+      ended = false;
       try {
         const a = await SP.available();
-        if (!a?.available) { onError?.('service-not-allowed'); started = false; return; }
+        if (!a?.available) {
+          onError?.('service-not-allowed');
+          started = false;
+          return;
+        }
       } catch {}
-      handles.push(await SP.addListener('partial', ({ joined }) => {
-        if (joined) onInterim?.(joined);
-      }));
-      handles.push(await SP.addListener('segment', ({ committed }) => {
-        if (committed) onInterim?.(committed);
-      }));
-      handles.push(await SP.addListener('end', ({ transcript }) => {
-        finish(transcript || '');
-      }));
-      handles.push(await SP.addListener('error', ({ error }) => {
-        onError?.(error || 'unknown');
-        finish('');
-      }));
-      try { await SP.start(); }
-      catch (e) {
+      handles.push(
+        await SP.addListener('partial', ({ joined }) => {
+          if (joined) onInterim?.(joined);
+        }),
+      );
+      handles.push(
+        await SP.addListener('segment', ({ committed }) => {
+          if (committed) onInterim?.(committed);
+        }),
+      );
+      handles.push(
+        await SP.addListener('end', ({ transcript }) => {
+          finish(transcript || '');
+        }),
+      );
+      handles.push(
+        await SP.addListener('error', ({ error }) => {
+          onError?.(error || 'unknown');
+          finish('');
+        }),
+      );
+      try {
+        await SP.start();
+      } catch (e) {
         const m = String(e?.message || e || '').toLowerCase();
-        onError?.(m.includes('denied') || m.includes('permission') ? 'not-allowed' : String(e?.message || e));
+        onError?.(
+          m.includes('denied') || m.includes('permission')
+            ? 'not-allowed'
+            : String(e?.message || e),
+        );
         finish('');
         started = false;
       }
     },
     stop: async () => {
-      try { await SP.stop(); } catch {}
+      try {
+        await SP.stop();
+      } catch {}
     },
     abort: async () => {
-      try { await SP.stop(); } catch {}
+      try {
+        await SP.stop();
+      } catch {}
       cleanup();
       ended = true;
     },
@@ -97,7 +123,10 @@ function createWebRecognizer({ onInterim, onFinal, onError, onEnd }) {
     onEnd && onEnd();
   };
   return {
-    start: () => { finalText = ''; rec.start(); },
+    start: () => {
+      finalText = '';
+      rec.start();
+    },
     stop: () => rec.stop(),
     abort: () => rec.abort(),
   };

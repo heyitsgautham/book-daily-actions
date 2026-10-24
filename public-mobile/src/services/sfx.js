@@ -56,25 +56,25 @@ function noiseBurst({ dur = 0.18, gain = 0.05, cutoff = 1200 }) {
 }
 
 const RECIPES = {
-  tap:     () => tone({ freq: 1400, dur: 0.045, type: 'triangle', gain: 0.07, glide: -120 }),
-  tab:     () => tone({ freq: 980,  dur: 0.07,  type: 'sine',     gain: 0.10, glide: 220 }),
-  toggle:  () => tone({ freq: 660,  dur: 0.08,  type: 'sine',     gain: 0.10, glide: 200 }),
+  tap: () => tone({ freq: 1400, dur: 0.045, type: 'triangle', gain: 0.07, glide: -120 }),
+  tab: () => tone({ freq: 980, dur: 0.07, type: 'sine', gain: 0.1, glide: 220 }),
+  toggle: () => tone({ freq: 660, dur: 0.08, type: 'sine', gain: 0.1, glide: 200 }),
   success: () => {
     tone({ freq: 660, dur: 0.09, type: 'sine', gain: 0.11 });
     tone({ freq: 880, dur: 0.13, type: 'sine', gain: 0.11, delay: 0.07 });
   },
-  error:   () => {
-    tone({ freq: 380, dur: 0.10, type: 'square', gain: 0.08 });
+  error: () => {
+    tone({ freq: 380, dur: 0.1, type: 'square', gain: 0.08 });
     tone({ freq: 280, dur: 0.13, type: 'square', gain: 0.08, delay: 0.09 });
   },
-  page:    () => noiseBurst({ dur: 0.18, gain: 0.06, cutoff: 1400 }),
+  page: () => noiseBurst({ dur: 0.18, gain: 0.06, cutoff: 1400 }),
   // Plan-item action SFX. See docs/research/SFX.md.
-  skip:    () => tone({ freq: 880, dur: 0.09, type: 'sine', gain: 0.08, glide: -360 }),
-  postpone:() => {
+  skip: () => tone({ freq: 880, dur: 0.09, type: 'sine', gain: 0.08, glide: -360 }),
+  postpone: () => {
     tone({ freq: 660, dur: 0.05, type: 'triangle', gain: 0.09 });
-    tone({ freq: 780, dur: 0.05, type: 'sine',     gain: 0.09, delay: 0.04 });
+    tone({ freq: 780, dur: 0.05, type: 'sine', gain: 0.09, delay: 0.04 });
   },
-  regen:   () => {
+  regen: () => {
     tone({ freq: 540, dur: 0.06, type: 'sine', gain: 0.08, glide: 280 });
     tone({ freq: 720, dur: 0.06, type: 'sine', gain: 0.08, glide: 320, delay: 0.05 });
   },
@@ -83,7 +83,11 @@ const RECIPES = {
 export function playSfx(name) {
   if (!enabled) return;
   const r = RECIPES[name];
-  if (r) { try { r(); } catch {} }
+  if (r) {
+    try {
+      r();
+    } catch {}
+  }
 }
 
 export function setSfxEnabled(v) {
@@ -92,7 +96,9 @@ export function setSfxEnabled(v) {
   if (enabled) playSfx('toggle');
 }
 
-export function isSfxEnabled() { return enabled; }
+export function isSfxEnabled() {
+  return enabled;
+}
 
 // Unlock audio on first user gesture (browser autoplay policy).
 const unlock = () => {

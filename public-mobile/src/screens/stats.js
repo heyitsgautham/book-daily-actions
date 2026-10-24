@@ -35,9 +35,11 @@ export function StatsScreen() {
         <div class="stat-cell"><div class="sc-num">${s.postponed}</div><div class="sc-lbl">Postponed</div></div>
       </div>
       <div class="stat-note">
-        ${totalAttempted
-          ? `You've completed <strong>${s.done}</strong> action${s.done === 1 ? '' : 's'} across <strong>${s.daysActive}</strong> day${s.daysActive === 1 ? '' : 's'}. Keep turning the page.`
-          : `No stats yet — finish today's page to start the streak.`}
+        ${
+          totalAttempted
+            ? `You've completed <strong>${s.done}</strong> action${s.done === 1 ? '' : 's'} across <strong>${s.daysActive}</strong> day${s.daysActive === 1 ? '' : 's'}. Keep turning the page.`
+            : `No stats yet — finish today's page to start the streak.`
+        }
       </div>
     `;
   }

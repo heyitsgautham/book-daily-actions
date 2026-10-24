@@ -1,7 +1,15 @@
 export function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, m => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[m]));
+  return String(s).replace(
+    /[&<>"']/g,
+    (m) =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[m],
+  );
 }
 
 export function coverIndex(seed) {
@@ -23,7 +31,11 @@ export function todayLong() {
 }
 
 let hapticsImpl = null;
-export function setHaptics(impl) { hapticsImpl = impl; }
+export function setHaptics(impl) {
+  hapticsImpl = impl;
+}
 export function tapHaptic(style = 'light') {
-  try { hapticsImpl && hapticsImpl(style); } catch {}
+  try {
+    hapticsImpl && hapticsImpl(style);
+  } catch {}
 }

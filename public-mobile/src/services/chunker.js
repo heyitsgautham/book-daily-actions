@@ -51,7 +51,10 @@ export function chunkPages(pages, opts = {}) {
   const out = [];
   let idx = 0;
   for (const { page, text } of pages) {
-    const clean = (text || '').replace(/\s+\n/g, '\n').replace(/[ \t]+/g, ' ').trim();
+    const clean = (text || '')
+      .replace(/\s+\n/g, '\n')
+      .replace(/[ \t]+/g, ' ')
+      .trim();
     if (!clean) continue;
     const raw = recursiveSplit(clean, size, SEPARATORS);
     const withOv = withOverlap(raw, overlap);

@@ -22,5 +22,7 @@ export async function drainWidgetDoneQueue() {
   try {
     const { ids } = await P.drainDoneQueue();
     return Array.isArray(ids) ? ids : [];
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }

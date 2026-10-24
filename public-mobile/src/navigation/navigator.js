@@ -6,19 +6,22 @@ const ANIM_MS = 360;
 
 function resetScroll(screen) {
   const s = screen.el.querySelector('.scr-scroll');
-  if (s) { s.scrollTop = 0; s.dispatchEvent(new Event('scroll')); }
+  if (s) {
+    s.scrollTop = 0;
+    s.dispatchEvent(new Event('scroll'));
+  }
 }
 
 export class Navigator {
   constructor(host, registry, tabs) {
-    this.host = host;            // element holding screen layers
-    this.registry = registry;    // name -> (props) => screen instance
-    this.tabs = tabs;            // ordered tab root names
+    this.host = host; // element holding screen layers
+    this.registry = registry; // name -> (props) => screen instance
+    this.tabs = tabs; // ordered tab root names
     this.activeTab = tabs[0];
     this.stacks = {};
     for (const t of tabs) this.stacks[t] = [];
     this.animating = false;
-    this.onChange = null;        // (activeTab, canGoBack) => void
+    this.onChange = null; // (activeTab, canGoBack) => void
   }
 
   _make(name, props) {
@@ -63,7 +66,8 @@ export class Navigator {
       if (tab === this.activeTab && this.canGoBack()) this.popToRoot();
       return;
     }
-    tapHaptic('light'); playSfx('tab');
+    tapHaptic('light');
+    playSfx('tab');
     const fromIdx = this.tabs.indexOf(this.activeTab);
     const toIdx = this.tabs.indexOf(tab);
     const dir = toIdx > fromIdx ? 1 : -1;
@@ -102,7 +106,8 @@ export class Navigator {
 
   push(name, props) {
     if (this.animating) return;
-    tapHaptic('light'); playSfx('page');
+    tapHaptic('light');
+    playSfx('page');
     const from = this._current();
     const to = this._make(name, props);
     this.stacks[this.activeTab].push(to);
@@ -141,7 +146,8 @@ export class Navigator {
 
   pop() {
     if (this.animating || !this.canGoBack()) return;
-    tapHaptic('light'); playSfx('tap');
+    tapHaptic('light');
+    playSfx('tap');
     const st = this.stacks[this.activeTab];
     const from = st.pop();
     const to = st[st.length - 1];
@@ -186,8 +192,14 @@ export class Navigator {
   // Hardware back: pop stack, else jump to first tab, else signal exit
   handleBack() {
     if (this.animating) return true;
-    if (this.canGoBack()) { this.pop(); return true; }
-    if (this.activeTab !== this.tabs[0]) { this.switchTab(this.tabs[0]); return true; }
+    if (this.canGoBack()) {
+      this.pop();
+      return true;
+    }
+    if (this.activeTab !== this.tabs[0]) {
+      this.switchTab(this.tabs[0]);
+      return true;
+    }
     return false;
   }
 }
