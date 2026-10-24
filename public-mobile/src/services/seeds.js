@@ -11,8 +11,11 @@ let manifestPromise = null;
 export async function listSeeds() {
   if (!manifestPromise) {
     manifestPromise = fetch(MANIFEST_URL)
-      .then(r => r.ok ? r.json() : Promise.reject(new Error(`manifest ${r.status}`)))
-      .catch(e => { manifestPromise = null; throw e; });
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`manifest ${r.status}`))))
+      .catch((e) => {
+        manifestPromise = null;
+        throw e;
+      });
   }
   return manifestPromise;
 }
@@ -25,7 +28,8 @@ function base64ToFloat32Vectors(b64, dim) {
   // is always offset 0, so this is fine.
   const all = new Float32Array(bytes.buffer);
   const n = all.length / dim;
-  if (!Number.isInteger(n)) throw new Error(`bad embedding blob: ${all.length} not divisible by dim ${dim}`);
+  if (!Number.isInteger(n))
+    throw new Error(`bad embedding blob: ${all.length} not divisible by dim ${dim}`);
   const out = new Array(n);
   for (let i = 0; i < n; i++) {
     // slice() gives an independent Float32Array (own buffer), so the big

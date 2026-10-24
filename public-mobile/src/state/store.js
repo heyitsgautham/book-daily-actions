@@ -16,7 +16,9 @@ import { updateWidget, drainWidgetDoneQueue } from '../services/widget.js';
 const PLAN_KEY = 'dailypage:plan:v2';
 const ROUTINE_KEY = 'dailypage:routine:v2';
 const COUNT_KEY = 'dailypage:actions-per-day:v1';
-const COUNT_MIN = 3, COUNT_MAX = 10, COUNT_DEFAULT = 5;
+const COUNT_MIN = 3,
+  COUNT_MAX = 10,
+  COUNT_DEFAULT = 5;
 
 export function getActionsPerDay() {
   const n = parseInt(localStorage.getItem(COUNT_KEY), 10);
@@ -46,31 +48,54 @@ let books = loadBooks();
     'the art of war': 'assets/covers/art-of-war.jpg',
     'art of war': 'assets/covers/art-of-war.jpg',
   };
-  const norm = (t) => String(t || '').toLowerCase().replace(/[^\w\s]/g, '').replace(/\s+/g, ' ').trim();
+  const norm = (t) =>
+    String(t || '')
+      .toLowerCase()
+      .replace(/[^\w\s]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
   let dirty = false;
   for (const b of books) {
     const bundled = BUNDLED[norm(b.title)];
-    if (bundled && b.coverUrl !== bundled) { b.coverUrl = bundled; dirty = true; }
+    if (bundled && b.coverUrl !== bundled) {
+      b.coverUrl = bundled;
+      dirty = true;
+    }
   }
   if (dirty) saveBooks(books);
 })();
 
-function emit() { for (const fn of listeners) fn(); }
-export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+function emit() {
+  for (const fn of listeners) fn();
+}
+export function subscribe(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
 
-export function getBooks() { return books; }
-export function getBook(id) { return books.find(b => b.id === id) || null; }
-export function hasIndexedBooks() { return books.some(b => b.indexed); }
+export function getBooks() {
+  return books;
+}
+export function getBook(id) {
+  return books.find((b) => b.id === id) || null;
+}
+export function hasIndexedBooks() {
+  return books.some((b) => b.indexed);
+}
 
 // ---- routine --------------------------------------------------------------
-function todayISO() { return new Date().toISOString().slice(0, 10); }
+function todayISO() {
+  return new Date().toISOString().slice(0, 10);
+}
 
 export function getRoutine() {
   try {
     const r = JSON.parse(localStorage.getItem(ROUTINE_KEY));
     if (!r || r.date !== todayISO()) return null;
     return r;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 export function setRoutine(transcript) {
   const r = { date: todayISO(), transcript: String(transcript || '').trim() };
@@ -86,9 +111,16 @@ export function clearRoutine() {
 
 // ---- plan -----------------------------------------------------------------
 function loadPlan() {
-  try { return JSON.parse(localStorage.getItem(PLAN_KEY)) || null; } catch { return null; }
+  try {
+    return JSON.parse(localStorage.getItem(PLAN_KEY)) || null;
+  } catch {
+    return null;
+  }
 }
-function savePlan(p) { localStorage.setItem(PLAN_KEY, JSON.stringify(p)); syncWidget(); }
+function savePlan(p) {
+  localStorage.setItem(PLAN_KEY, JSON.stringify(p));
+  syncWidget();
+}
 
 // Mirror every plan item — with its current status — into the home-screen
 // widget. The widget shows the full set so progress is visible, with done /
@@ -99,7 +131,7 @@ export function syncWidget() {
     updateWidget({ hasPlan: false, items: [] });
     return;
   }
-  const items = p.items.map(it => {
+  const items = p.items.map((it) => {
     const book = getBook(it.bookId);
     return {
       id: it.id,
@@ -121,7 +153,7 @@ export async function applyWidgetDoneQueue() {
   if (!plan || plan.date !== todayISO()) return;
   let dirty = false;
   for (const id of ids) {
-    const it = plan.items.find(x => x.id === id);
+    const it = plan.items.find((x) => x.id === id);
     if (!it) continue;
     it.status = it.status === 'done' ? 'pending' : 'done';
     dirty = true;
@@ -137,8 +169,13 @@ export function getPlanShell() {
   if (p && p.date === today) return p;
   if (p && p.date !== today) {
     const carried = (p.items || [])
-      .filter(it => it.status === 'postponed' && (it.postponeCount || 0) < 2)
-      .map(it => ({ ...it, status: 'pending', carried: true, postponeCount: (it.postponeCount || 0) + 1 }));
+      .filter((it) => it.status === 'postponed' && (it.postponeCount || 0) < 2)
+      .map((it) => ({
+        ...it,
+        status: 'pending',
+        carried: true,
+        postponeCount: (it.postponeCount || 0) + 1,
+      }));
     if (carried.length) {
       const shell = { date: today, items: carried, transcript: '' };
       savePlan(shell);
@@ -153,23 +190,23 @@ export async function generateTodayPlan({ surprise = false } = {}) {
   if (!hasIndexedBooks()) throw new Error('No indexed books yet. Add a book first.');
 
   const routine = getRoutine();
-  const transcript = surprise ? '' : (routine?.transcript || '');
+  const transcript = surprise ? '' : routine?.transcript || '';
   const shell = getPlanShell();
-  const carried = shell?.items?.filter(it => it.carried) || [];
+  const carried = shell?.items?.filter((it) => it.carried) || [];
   const target = getActionsPerDay();
   const remaining = target - carried.length;
 
   if (remaining <= 0) {
     return shell;
   }
-  const scope = books.filter(b => b.indexed).map(b => b.id);
+  const scope = books.filter((b) => b.indexed).map((b) => b.id);
   const built = await buildDailyPlan({
     routineTranscript: transcript,
     scopeBookIds: scope,
     count: remaining,
   });
 
-  const fresh = built.items.map(it => ({
+  const fresh = built.items.map((it) => ({
     id: uuid(),
     action: it.action,
     bookId: it.bookId,
@@ -193,7 +230,7 @@ export async function generateTodayPlan({ surprise = false } = {}) {
 export function setPlanItemStatus(itemId, status) {
   const plan = loadPlan();
   if (!plan) return;
-  const it = plan.items.find(x => x.id === itemId);
+  const it = plan.items.find((x) => x.id === itemId);
   if (!it) return;
   it.status = status;
   savePlan(plan);
@@ -204,12 +241,12 @@ export async function regenPlanItem(itemId) {
   if (!hasApiKey()) throw new Error('Gemini API key not set.');
   const plan = loadPlan();
   if (!plan) return;
-  const it = plan.items.find(x => x.id === itemId);
+  const it = plan.items.find((x) => x.id === itemId);
   if (!it) return;
-  const exclude = new Set(plan.items.map(x => x.chunkId).filter(Boolean));
+  const exclude = new Set(plan.items.map((x) => x.chunkId).filter(Boolean));
   const built = await buildDailyPlan({
     routineTranscript: plan.transcript,
-    scopeBookIds: books.filter(b => b.indexed).map(b => b.id),
+    scopeBookIds: books.filter((b) => b.indexed).map((b) => b.id),
     excludeChunkIds: exclude,
     count: 1,
   });
@@ -229,10 +266,12 @@ export async function regenPlanItem(itemId) {
 
 // ---- stats ----------------------------------------------------------------
 export function getStats() {
-  const indexedBooks = books.filter(b => b.indexed).length;
+  const indexedBooks = books.filter((b) => b.indexed).length;
   // Walk all stored plans? We only keep today's. Use a rolling counter instead.
   const log = JSON.parse(localStorage.getItem('dailypage:log:v1') || '{}');
-  let done = 0, skipped = 0, postponed = 0;
+  let done = 0,
+    skipped = 0,
+    postponed = 0;
   for (const k of Object.keys(log)) {
     done += log[k].done || 0;
     skipped += log[k].skipped || 0;
@@ -259,7 +298,7 @@ export function getStreak() {
   for (const [d, v] of Object.entries(log)) if ((v.done || 0) > 0) active.add(d);
   const today = todayISO();
   const p = loadPlan();
-  if (p && p.date === today && p.items.some(it => it.status === 'done')) active.add(today);
+  if (p && p.date === today && p.items.some((it) => it.status === 'done')) active.add(today);
 
   let streak = 0;
   let graceUsed = false;
@@ -274,10 +313,17 @@ export function getStreak() {
     if (active.has(iso)) {
       streak++;
       // A forgiven miss only counts as grace if the streak continued past it.
-      if (pendingGrace) { graceUsed = true; pendingGrace = false; }
+      if (pendingGrace) {
+        graceUsed = true;
+        pendingGrace = false;
+      }
       continue;
     }
-    if (i - lastMiss >= 7) { lastMiss = i; pendingGrace = true; continue; }
+    if (i - lastMiss >= 7) {
+      lastMiss = i;
+      pendingGrace = true;
+      continue;
+    }
     break;
   }
   return { streak, graceUsed };
@@ -311,9 +357,9 @@ export async function addBook(file, titleInput, authorInput, onProgress) {
 
   onProgress?.({ phase: 'embed', pct: 0 });
   const embeddings = await embedBatch(
-    chunks.map(c => c.text),
+    chunks.map((c) => c.text),
     'RETRIEVAL_DOCUMENT',
-    ({ done, total }) => onProgress?.({ phase: 'embed', pct: done / total })
+    ({ done, total }) => onProgress?.({ phase: 'embed', pct: done / total }),
   );
 
   const title = (titleInput && titleInput.trim()) || guessTitle(file.name, pages[0]?.text || '');
@@ -323,7 +369,9 @@ export async function addBook(file, titleInput, authorInput, onProgress) {
 
   // Fetch cover in background — don't block.
   let coverUrl = '';
-  try { coverUrl = await fetchCoverUrl(title, author); } catch {}
+  try {
+    coverUrl = await fetchCoverUrl(title, author);
+  } catch {}
 
   const book = {
     id: bookId,
@@ -344,10 +392,10 @@ export async function addBook(file, titleInput, authorInput, onProgress) {
 
 // Install a prebuilt seed book — no Gemini call. Idempotent on slug.
 export async function addSeedBook(slug, onProgress) {
-  if (books.some(b => b.seedSlug === slug)) return books.find(b => b.seedSlug === slug);
+  if (books.some((b) => b.seedSlug === slug)) return books.find((b) => b.seedSlug === slug);
   onProgress?.({ phase: 'fetch', pct: 0 });
   const manifest = await listSeeds();
-  const meta = manifest.books.find(b => b.slug === slug);
+  const meta = manifest.books.find((b) => b.slug === slug);
   if (!meta) throw new Error(`Unknown seed: ${slug}`);
   const seed = await loadSeed(meta.seedPath, manifest.dim);
   onProgress?.({ phase: 'index', pct: 0.5 });
@@ -373,12 +421,12 @@ export async function addSeedBook(slug, onProgress) {
 
 export async function removeBook(id) {
   await deleteByBook(id);
-  books = books.filter(b => b.id !== id);
+  books = books.filter((b) => b.id !== id);
   saveBooks(books);
   // If today's plan references this book, drop affected items.
   const p = loadPlan();
   if (p) {
-    p.items = p.items.filter(it => it.bookId !== id);
+    p.items = p.items.filter((it) => it.bookId !== id);
     savePlan(p);
   }
   emit();

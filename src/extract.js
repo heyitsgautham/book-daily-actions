@@ -4,32 +4,88 @@
 export const ACTION_COUNT = 5;
 
 const ACTION_STARTERS = [
-  'try', 'do', 'start', 'stop', 'write', 'ask', 'listen', 'schedule', 'focus',
-  'practice', 'avoid', 'spend', 'review', 'reflect', 'read', 'note', 'identify',
-  'plan', 'commit', 'create', 'build', 'make', 'set', 'choose', 'pick',
-  'eliminate', 'reduce', 'increase', 'measure', 'track', 'visualize', 'imagine',
-  'remember', 'consider', 'breathe', 'walk', 'meditate', 'journal', 'pause',
-  'observe', 'replace', 'rewrite', 'design', 'limit', 'block', 'batch',
+  'try',
+  'do',
+  'start',
+  'stop',
+  'write',
+  'ask',
+  'listen',
+  'schedule',
+  'focus',
+  'practice',
+  'avoid',
+  'spend',
+  'review',
+  'reflect',
+  'read',
+  'note',
+  'identify',
+  'plan',
+  'commit',
+  'create',
+  'build',
+  'make',
+  'set',
+  'choose',
+  'pick',
+  'eliminate',
+  'reduce',
+  'increase',
+  'measure',
+  'track',
+  'visualize',
+  'imagine',
+  'remember',
+  'consider',
+  'breathe',
+  'walk',
+  'meditate',
+  'journal',
+  'pause',
+  'observe',
+  'replace',
+  'rewrite',
+  'design',
+  'limit',
+  'block',
+  'batch',
 ];
 const ACTION_PHRASES = [
-  'you can', 'you should', 'you must', 'you need to', 'try to', 'make sure',
-  'instead of', 'one way', 'a simple way', 'every day', 'each day', 'daily',
-  'when you', 'before you', 'the key is', 'the trick is', 'rule of thumb',
+  'you can',
+  'you should',
+  'you must',
+  'you need to',
+  'try to',
+  'make sure',
+  'instead of',
+  'one way',
+  'a simple way',
+  'every day',
+  'each day',
+  'daily',
+  'when you',
+  'before you',
+  'the key is',
+  'the trick is',
+  'rule of thumb',
 ];
 
 // Sentences must score at least this much to count as an action.
 const MIN_SCORE = 5;
 
 export function cleanText(t) {
-  return t
-    .replace(/\r\n/g, '\n')
-    .replace(/-\n(\w)/g, '$1') // de-hyphenate line breaks
-    .replace(/[ \t]+/g, ' ')
-    .replace(/\n{2,}/g, '\n\n')
-    // terminate heading-like lines (no end punct) so they don't merge into next sentence
-    .replace(/([A-Za-z0-9)"'])\n(?=[A-Z])/g, '$1. ')
-    // same for a heading followed by a blank line, keeping the paragraph break
-    .replace(/([A-Za-z0-9)"'])\n\n(?=[A-Z])/g, '$1.\n\n');
+  return (
+    t
+      .replace(/\r\n/g, '\n')
+      .replace(/-\n(\w)/g, '$1') // de-hyphenate line breaks
+      .replace(/[ \t]+/g, ' ')
+      .replace(/\n{2,}/g, '\n\n')
+      // terminate heading-like lines (no end punct) so they don't merge into next sentence
+      .replace(/([A-Za-z0-9)"'])\n(?=[A-Z])/g, '$1. ')
+      // same for a heading followed by a blank line, keeping the paragraph break
+      .replace(/([A-Za-z0-9)"'])\n\n(?=[A-Z])/g, '$1.\n\n')
+  );
 }
 
 export function splitSentences(text) {
@@ -57,8 +113,18 @@ export function scoreSentence(s) {
 // Share of long words (5+ letters) the two sentences have in common,
 // relative to the shorter one. 0 means no overlap, 1 means a subset.
 export function similar(a, b) {
-  const wa = new Set(a.toLowerCase().split(/\W+/).filter((w) => w.length > 4));
-  const wb = new Set(b.toLowerCase().split(/\W+/).filter((w) => w.length > 4));
+  const wa = new Set(
+    a
+      .toLowerCase()
+      .split(/\W+/)
+      .filter((w) => w.length > 4),
+  );
+  const wb = new Set(
+    b
+      .toLowerCase()
+      .split(/\W+/)
+      .filter((w) => w.length > 4),
+  );
   if (!wa.size || !wb.size) return 0;
   let overlap = 0;
   for (const w of wa) if (wb.has(w)) overlap++;

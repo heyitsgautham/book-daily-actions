@@ -4,8 +4,8 @@
 import { embedOne, generateText, generateJson } from './gemini.js';
 import { cosineTopK } from './vectorStore.js';
 
-const HYDE_TMPL = (question) => (
-`Please write a passage to answer the question
+const HYDE_TMPL = (question) =>
+  `Please write a passage to answer the question
 Try to include as many key details as possible.
 
 
@@ -13,17 +13,16 @@ ${question}
 
 
 Passage:"""
-`);
+`;
 
-const systemRules = (n) => (
-`You turn book passages into ${n} specific actions the user can do TODAY.
+const systemRules = (n) =>
+  `You turn book passages into ${n} specific actions the user can do TODAY.
 Rules:
 - Output EXACTLY ${n} items in the same order as the Required source_ids.
 - For each Required source_id, write ONE action sentence inspired by that passage.
 - Each action: single sentence, imperative, second-person ("you"), <= 22 words.
 - Concrete behaviors over abstractions ("text one old friend" not "be social").
-- Tie each action loosely to the user's today routine, but stay faithful to the passage.`
-);
+- Tie each action loosely to the user's today routine, but stay faithful to the passage.`;
 
 const SCHEMA = {
   type: 'object',
@@ -57,8 +56,9 @@ export async function buildDailyPlan({
   k = 14,
   count = 5,
 } = {}) {
-  const transcript = (routineTranscript || '').trim()
-    || 'Mix it up — surprise me with a varied set of practical actions.';
+  const transcript =
+    (routineTranscript || '').trim() ||
+    'Mix it up — surprise me with a varied set of practical actions.';
   const passage = await hydePassage(transcript);
   const queryVec = await embedOne(passage, 'RETRIEVAL_QUERY');
 
@@ -69,23 +69,27 @@ export async function buildDailyPlan({
   const MIN_SCORE = 0.55;
   const isBoilerplate = (t) => {
     const s = (t || '').toLowerCase();
-    return /project gutenberg|etext|public domain|table of contents|copyright \d{4}|all rights reserved|isbn|library of congress/i.test(s)
-      || /[^a-z0-9\s.,;:'"\-?!()[\]]{4,}/i.test(s); // garbled OCR (4+ weird chars in a row)
+    return (
+      /project gutenberg|etext|public domain|table of contents|copyright \d{4}|all rights reserved|isbn|library of congress/i.test(
+        s,
+      ) || /[^a-z0-9\s.,;:'"\-?!()[\]]{4,}/i.test(s)
+    ); // garbled OCR (4+ weird chars in a row)
   };
-  const allBookIds = scopeBookIds && scopeBookIds.length
-    ? scopeBookIds
-    : Array.from(new Set((await cosineTopK(queryVec, 1)).map(c => c.bookId)));
+  const allBookIds =
+    scopeBookIds && scopeBookIds.length
+      ? scopeBookIds
+      : Array.from(new Set((await cosineTopK(queryVec, 1)).map((c) => c.bookId)));
   const PER_BOOK = Math.max(6, Math.ceil(k / Math.max(1, allBookIds.length)) + 3);
   const perBookResults = await Promise.all(
-    allBookIds.map(bid => cosineTopK(queryVec, PER_BOOK + excludeChunkIds.size + 10, [bid]))
+    allBookIds.map((bid) => cosineTopK(queryVec, PER_BOOK + excludeChunkIds.size + 10, [bid])),
   );
   const buckets = new Map();
   for (let i = 0; i < allBookIds.length; i++) {
     const bid = allBookIds[i];
     const chunks = perBookResults[i]
-      .filter(c => !excludeChunkIds.has(c.id))
-      .filter(c => c.score >= MIN_SCORE)
-      .filter(c => !isBoilerplate(c.text))
+      .filter((c) => !excludeChunkIds.has(c.id))
+      .filter((c) => c.score >= MIN_SCORE)
+      .filter((c) => !isBoilerplate(c.text))
       .slice(0, PER_BOOK);
     if (chunks.length) buckets.set(bid, chunks);
   }
@@ -132,13 +136,12 @@ export async function buildDailyPlan({
 
   const sources = required.map((c, i) => ({ sid: i + 1, chunk: c }));
 
-  const sourceBlock = sources.map(s =>
-    `[${s.sid}] (p.${s.chunk.page}) "${s.chunk.text.replace(/"/g, "'").slice(0, 480)}"`
-  ).join('\n');
+  const sourceBlock = sources
+    .map((s) => `[${s.sid}] (p.${s.chunk.page}) "${s.chunk.text.replace(/"/g, "'").slice(0, 480)}"`)
+    .join('\n');
 
-  const requiredIds = sources.map(s => s.sid).join(', ');
-  const userPrompt = (
-`${systemRules(count)}
+  const requiredIds = sources.map((s) => s.sid).join(', ');
+  const userPrompt = `${systemRules(count)}
 
 Today's routine: ${transcript}
 
@@ -147,8 +150,7 @@ ${sourceBlock}
 
 Required source_ids in order: ${requiredIds}
 
-Return JSON: { items: [{ action, source_id }] }. Exactly ${count} items, one per Required source_id, in that order.`
-  );
+Return JSON: { items: [{ action, source_id }] }. Exactly ${count} items, one per Required source_id, in that order.`;
 
   const raw = await generateJson(userPrompt, SCHEMA, { temperature: 0.7, maxTokens: 1200 });
   const llmItems = raw.items || [];

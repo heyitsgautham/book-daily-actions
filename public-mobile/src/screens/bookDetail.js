@@ -16,7 +16,10 @@ export function BookDetailScreen(props, ctx) {
 
   function render() {
     const book = getBook(props.id);
-    if (!book) { ctx.nav.pop(); return; }
+    if (!book) {
+      ctx.nav.pop();
+      return;
+    }
     header.el.querySelector('.scr-title').textContent = book.title;
     header.el.querySelector('.scr-bar-title').textContent = book.title;
     const cv = coverIndex(book.id);
@@ -42,7 +45,8 @@ export function BookDetailScreen(props, ctx) {
     scroll.querySelector('#bd-remove').addEventListener('click', async () => {
       if (!confirm(`Remove "${book.title}" from your library?`)) return;
       await removeBook(book.id);
-      playSfx('tap'); tapHaptic('light');
+      playSfx('tap');
+      tapHaptic('light');
       toast('Book removed.', 'ok');
       ctx.nav.pop();
     });

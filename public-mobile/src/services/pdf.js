@@ -2,11 +2,15 @@
 // Exports per-page text so chunking can preserve page numbers.
 import * as pdfjs from '../../vendor/pdf.min.mjs';
 
-pdfjs.GlobalWorkerOptions.workerSrc = new URL('../../vendor/pdf.worker.min.mjs', import.meta.url).href;
+pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+  '../../vendor/pdf.worker.min.mjs',
+  import.meta.url,
+).href;
 
 export async function readPdfPages(file, onProgress) {
   const buf = await file.arrayBuffer();
-  const pdf = await pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
+  const pdf = await pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false })
+    .promise;
   const pages = [];
   for (let i = 1; i <= pdf.numPages; i++) {
     const page = await pdf.getPage(i);
@@ -29,8 +33,15 @@ export async function readPdfPages(file, onProgress) {
 
 // Heuristic title guess kept here for the add flow (was previously in extract.js).
 export function guessTitle(filename, sample) {
-  const fromName = (filename || '').replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim();
+  const fromName = (filename || '')
+    .replace(/\.pdf$/i, '')
+    .replace(/[_-]+/g, ' ')
+    .trim();
   if (fromName.length >= 3) return fromName;
-  const firstLine = (sample || '').split('\n').map(s => s.trim()).find(Boolean) || 'Untitled';
+  const firstLine =
+    (sample || '')
+      .split('\n')
+      .map((s) => s.trim())
+      .find(Boolean) || 'Untitled';
   return firstLine.slice(0, 80);
 }

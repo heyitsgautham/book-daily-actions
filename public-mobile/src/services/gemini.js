@@ -49,7 +49,7 @@ export async function embedBatch(texts, taskType = 'RETRIEVAL_DOCUMENT', onProgr
   for (let i = 0; i < texts.length; i += BATCH) {
     const slice = texts.slice(i, i + BATCH);
     const body = {
-      requests: slice.map(t => ({
+      requests: slice.map((t) => ({
         model: `models/${EMBED_MODEL}`,
         content: { parts: [{ text: t }] },
         taskType,
@@ -82,13 +82,22 @@ export async function generateText(prompt, opts = {}) {
   };
   const json = await postJson(`/models/${GEN_MODEL}:generateContent`, body);
   const parts = json?.candidates?.[0]?.content?.parts || [];
-  return parts.map(p => p.text || '').join('').trim();
+  return parts
+    .map((p) => p.text || '')
+    .join('')
+    .trim();
 }
 
 function tryParseJson(text) {
-  try { return JSON.parse(text); } catch {}
+  try {
+    return JSON.parse(text);
+  } catch {}
   const m = text.match(/\{[\s\S]*\}/);
-  if (m) { try { return JSON.parse(m[0]); } catch {} }
+  if (m) {
+    try {
+      return JSON.parse(m[0]);
+    } catch {}
+  }
   return null;
 }
 

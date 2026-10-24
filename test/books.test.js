@@ -13,7 +13,12 @@ function book(id, actionTexts, extra = {}) {
     id,
     title: `Book ${id}`,
     author: 'Test Author',
-    actions: actionTexts.map((text, i) => ({ id: `${id}-a${i}`, text, tried: false, triedDates: [] })),
+    actions: actionTexts.map((text, i) => ({
+      id: `${id}-a${i}`,
+      text,
+      tried: false,
+      triedDates: [],
+    })),
     ...extra,
   };
 }

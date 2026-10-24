@@ -159,7 +159,8 @@ describe('extractActions', () => {
   });
 
   it('does not glue a heading onto the first sentence of the next paragraph', () => {
-    const text = 'Morning Habits\n\nWrite down three priorities each morning before you open your inbox.';
+    const text =
+      'Morning Habits\n\nWrite down three priorities each morning before you open your inbox.';
     expect(extractActions(text)).toEqual([
       'Write down three priorities each morning before you open your inbox.',
     ]);

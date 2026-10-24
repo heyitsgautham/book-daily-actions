@@ -34,7 +34,8 @@ const BASE = process.env.GEMINI_BASE || 'https://generativelanguage.googleapis.c
 // Mirrors public-mobile/src/services/pdf.js: per-page text with Y-coord line breaks.
 async function readPdfPages(pdfPath) {
   const data = new Uint8Array(await readFile(pdfPath));
-  const pdf = await pdfjs.getDocument({ data, disableWorker: true, isEvalSupported: false }).promise;
+  const pdf = await pdfjs.getDocument({ data, disableWorker: true, isEvalSupported: false })
+    .promise;
   const pages = [];
   for (let i = 1; i <= pdf.numPages; i++) {
     const page = await pdf.getPage(i);
@@ -60,7 +61,7 @@ async function embedBatch(texts, key) {
   for (let i = 0; i < texts.length; i += BATCH) {
     const slice = texts.slice(i, i + BATCH);
     const body = {
-      requests: slice.map(t => ({
+      requests: slice.map((t) => ({
         model: `models/${EMBED_MODEL}`,
         content: { parts: [{ text: t }] },
         taskType: 'RETRIEVAL_DOCUMENT',
@@ -69,7 +70,11 @@ async function embedBatch(texts, key) {
     };
     const res = await fetch(
       `${BASE}/models/${EMBED_MODEL}:batchEmbedContents?key=${encodeURIComponent(key)}`,
-      { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) },
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      },
     );
     if (!res.ok) {
       const txt = await res.text().catch(() => '');
@@ -105,7 +110,11 @@ async function buildOne(entry, key, opts) {
     const pdfStat = await stat(pdfPath);
     if (seedStat.mtimeMs > pdfStat.mtimeMs) {
       const existing = JSON.parse(await readFile(seedPath, 'utf8'));
-      if (existing.schemaVersion === SCHEMA_VERSION && existing.model === EMBED_MODEL && existing.dim === EMBED_DIM) {
+      if (
+        existing.schemaVersion === SCHEMA_VERSION &&
+        existing.model === EMBED_MODEL &&
+        existing.dim === EMBED_DIM
+      ) {
         console.log(`  skip ${entry.slug} (up-to-date)`);
         return existing;
       }
@@ -119,7 +128,10 @@ async function buildOne(entry, key, opts) {
   if (!chunks.length) throw new Error(`empty chunks for ${entry.slug}`);
   console.log(`  embed ${entry.slug}  (${chunks.length} chunks × ${EMBED_DIM} dim)`);
 
-  const vectors = await embedBatch(chunks.map(c => c.text), key);
+  const vectors = await embedBatch(
+    chunks.map((c) => c.text),
+    key,
+  );
 
   const seed = {
     schemaVersion: SCHEMA_VERSION,
@@ -131,7 +143,7 @@ async function buildOne(entry, key, opts) {
     model: EMBED_MODEL,
     dim: EMBED_DIM,
     builtAt: new Date().toISOString(),
-    chunks: chunks.map(c => ({ idx: c.idx, page: c.page, text: c.text })),
+    chunks: chunks.map((c) => ({ idx: c.idx, page: c.page, text: c.text })),
     embeddings: packEmbeddings(vectors),
   };
   await writeFile(seedPath, JSON.stringify(seed));
@@ -146,29 +158,33 @@ async function writeManifest(seeds) {
     model: EMBED_MODEL,
     dim: EMBED_DIM,
     builtAt: new Date().toISOString(),
-    books: await Promise.all(seeds.map(async s => {
-      const seedPath = join(SEED_DIR, `${s.slug}.json`);
-      const size = (await stat(seedPath)).size;
-      return {
-        slug: s.slug,
-        title: s.title,
-        author: s.author,
-        pages: s.pages,
-        chunkCount: s.chunks.length,
-        coverPath: s.coverPath,
-        seedPath: `assets/seeds/${s.slug}.json`,
-        sizeBytes: size,
-      };
-    })),
+    books: await Promise.all(
+      seeds.map(async (s) => {
+        const seedPath = join(SEED_DIR, `${s.slug}.json`);
+        const size = (await stat(seedPath)).size;
+        return {
+          slug: s.slug,
+          title: s.title,
+          author: s.author,
+          pages: s.pages,
+          chunkCount: s.chunks.length,
+          coverPath: s.coverPath,
+          seedPath: `assets/seeds/${s.slug}.json`,
+          sizeBytes: size,
+        };
+      }),
+    ),
   };
   await writeFile(join(SEED_DIR, 'manifest.json'), JSON.stringify(manifest, null, 2));
-  console.log(`\nmanifest: ${manifest.books.length} books, total ${(manifest.books.reduce((a, b) => a + b.sizeBytes, 0) / 1024 / 1024).toFixed(2)} MB`);
+  console.log(
+    `\nmanifest: ${manifest.books.length} books, total ${(manifest.books.reduce((a, b) => a + b.sizeBytes, 0) / 1024 / 1024).toFixed(2)} MB`,
+  );
 }
 
 async function main() {
   const args = process.argv.slice(2);
   const force = args.includes('--force');
-  const slugs = args.filter(a => !a.startsWith('--'));
+  const slugs = args.filter((a) => !a.startsWith('--'));
 
   const key = process.env.GEMINI_API_KEY;
   if (!key) {
@@ -177,7 +193,7 @@ async function main() {
   }
   await mkdir(SEED_DIR, { recursive: true });
   const cfg = JSON.parse(await readFile(CONFIG, 'utf8'));
-  const entries = slugs.length ? cfg.books.filter(b => slugs.includes(b.slug)) : cfg.books;
+  const entries = slugs.length ? cfg.books.filter((b) => slugs.includes(b.slug)) : cfg.books;
   if (!entries.length) {
     console.error(`error: no matching books for ${slugs.join(', ')}`);
     process.exit(1);
@@ -200,4 +216,7 @@ async function main() {
   await writeManifest(all);
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

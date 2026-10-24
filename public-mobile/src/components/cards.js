@@ -11,9 +11,7 @@ function coverHTML(b) {
 }
 
 export function bookCardHTML(b) {
-  const sub = b.indexed
-    ? `${b.chunks || 0} passages indexed`
-    : 'Not indexed yet';
+  const sub = b.indexed ? `${b.chunks || 0} passages indexed` : 'Not indexed yet';
   return `
     <button class="book-row" data-id="${b.id}">
       ${coverHTML(b)}
@@ -52,12 +50,16 @@ export function planItemHTML(item, book, idx) {
           <strong>${escapeHtml(book?.title || 'Unknown')}</strong>
           <em>p.${item.page}</em>
         </span>
-        ${item.sourceQuote ? `
+        ${
+          item.sourceQuote
+            ? `
         <button class="pi-src-toggle" data-act="src" aria-expanded="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
             stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
           source
-        </button>` : ''}
+        </button>`
+            : ''
+        }
       </div>
       ${item.sourceQuote ? `<blockquote class="pi-quote" hidden>${escapeHtml(item.sourceQuote)}</blockquote>` : ''}
       <div class="pi-actions">

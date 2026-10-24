@@ -27,7 +27,7 @@ export function LibraryScreen(_props, ctx) {
       return;
     }
     scroll.innerHTML = `<div class="book-list">${books.map(bookCardHTML).join('')}</div>`;
-    scroll.querySelectorAll('.book-row').forEach(row => {
+    scroll.querySelectorAll('.book-row').forEach((row) => {
       row.addEventListener('click', () => {
         tapHaptic('light');
         ctx.nav.push('bookDetail', { id: row.dataset.id });

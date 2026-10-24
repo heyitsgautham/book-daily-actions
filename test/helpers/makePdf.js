@@ -22,7 +22,9 @@ export function makePdf(pages, { title } = {}) {
     for (const line of lines) ops.push(`(${escapePdfString(line)}) Tj T*`);
     ops.push('ET');
     const stream = ops.join('\n');
-    const contentId = add(`<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}\nendstream`);
+    const contentId = add(
+      `<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}\nendstream`,
+    );
     return add(
       `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 612 792] ` +
         `/Resources << /Font << /F1 ${fontId} 0 R >> >> /Contents ${contentId} 0 R >>`,

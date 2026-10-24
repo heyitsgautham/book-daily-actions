@@ -35,8 +35,10 @@ export function mountOnboarding({ onDone }) {
   };
 
   function progress() {
-    return Array.from({ length: STEPS }, (_, i) =>
-      `<span class="onb-dot ${i <= step ? 'is-on' : ''}"></span>`).join('');
+    return Array.from(
+      { length: STEPS },
+      (_, i) => `<span class="onb-dot ${i <= step ? 'is-on' : ''}"></span>`,
+    ).join('');
   }
 
   function finish({ jumpTo = null } = {}) {
@@ -97,7 +99,10 @@ export function mountOnboarding({ onDone }) {
     overlay.querySelector('#onb-skip').addEventListener('click', () => go(2));
     overlay.querySelector('#onb-next').addEventListener('click', () => {
       const v = input.value.trim();
-      if (!v) { go(2); return; }
+      if (!v) {
+        go(2);
+        return;
+      }
       if (!/^AIza[\w-]{20,}$/.test(v)) {
         toast("That doesn't look like a Gemini key.", 'err');
         playSfx('error');
@@ -143,7 +148,7 @@ export function mountOnboarding({ onDone }) {
     const books = state.manifest.books;
     if (!state.selected.size) {
       // default: preselect Atomic Habits + Art of War (smallest + most popular)
-      ['atomic-habits', 'art-of-war'].forEach(s => state.selected.add(s));
+      ['atomic-habits', 'art-of-war'].forEach((s) => state.selected.add(s));
     }
     const count = state.selected.size;
     const allOn = count === books.length;
@@ -158,9 +163,10 @@ export function mountOnboarding({ onDone }) {
             <button class="chip-btn" id="onb-all">${allOn ? 'Clear all' : 'Select all'}</button>
           </div>
           <ul class="onb-list">
-            ${books.map(b => {
-              const on = state.selected.has(b.slug);
-              return `
+            ${books
+              .map((b) => {
+                const on = state.selected.has(b.slug);
+                return `
                 <li class="onb-row ${on ? 'is-on' : ''}" data-slug="${b.slug}">
                   <div class="onb-cover" style="background-image:url('${b.coverPath}')"></div>
                   <div class="onb-meta">
@@ -171,47 +177,58 @@ export function mountOnboarding({ onDone }) {
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
                   </div>
                 </li>`;
-            }).join('')}
+              })
+              .join('')}
           </ul>
         </div>
         <div class="onb-foot onb-foot-row">
           <button class="text-btn" id="onb-back">← Back</button>
           <button class="text-btn" id="onb-own">Add my own PDF →</button>
           <button class="cta-md" id="onb-install" ${state.installing ? 'disabled' : ''}>
-            ${state.installing
-              ? `<span class="cta-spin"></span> Installing…`
-              : (count ? `Install (${count}) →` : 'Skip')}
+            ${
+              state.installing
+                ? `<span class="cta-spin"></span> Installing…`
+                : count
+                  ? `Install (${count}) →`
+                  : 'Skip'
+            }
           </button>
         </div>
       </div>`;
 
-    overlay.querySelectorAll('.onb-row').forEach(row => {
+    overlay.querySelectorAll('.onb-row').forEach((row) => {
       row.addEventListener('click', () => {
         const s = row.dataset.slug;
         if (state.selected.has(s)) state.selected.delete(s);
         else state.selected.add(s);
-        playSfx('tap'); tapHaptic('light');
+        playSfx('tap');
+        tapHaptic('light');
         renderPick();
       });
     });
     overlay.querySelector('#onb-all').addEventListener('click', () => {
       if (allOn) state.selected.clear();
-      else books.forEach(b => state.selected.add(b.slug));
-      playSfx('toggle'); tapHaptic('light');
+      else books.forEach((b) => state.selected.add(b.slug));
+      playSfx('toggle');
+      tapHaptic('light');
       renderPick();
     });
     overlay.querySelector('#onb-back').addEventListener('click', () => go(1));
     overlay.querySelector('#onb-own').addEventListener('click', () => finish({ jumpTo: 'add' }));
     overlay.querySelector('#onb-install').addEventListener('click', async () => {
       if (state.installing) return;
-      if (!state.selected.size) { go(3); return; }
+      if (!state.selected.size) {
+        go(3);
+        return;
+      }
       state.installing = true;
       renderPick();
       try {
         for (const slug of state.selected) {
           await addSeedBook(slug);
         }
-        playSfx('success'); tapHaptic('success');
+        playSfx('success');
+        tapHaptic('success');
         go(3);
       } catch (e) {
         state.installing = false;
@@ -235,7 +252,9 @@ export function mountOnboarding({ onDone }) {
           <button class="cta-lg" id="onb-finish">Open today</button>
         </div>
       </div>`;
-    overlay.querySelector('#onb-finish').addEventListener('click', () => finish({ jumpTo: 'today' }));
+    overlay
+      .querySelector('#onb-finish')
+      .addEventListener('click', () => finish({ jumpTo: 'today' }));
   }
 
   function render() {

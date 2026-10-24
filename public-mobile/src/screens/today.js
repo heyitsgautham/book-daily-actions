@@ -1,8 +1,16 @@
 // Today: 5 daily actions, retrieved via RAG, with per-card ✓ ✗ ↻ → buttons.
 import {
-  getBook, getBooks, getRoutine, getPlanShell,
-  generateTodayPlan, setPlanItemStatus, regenPlanItem,
-  subscribe, hasIndexedBooks, getStreak, getActionsPerDay,
+  getBook,
+  getBooks,
+  getRoutine,
+  getPlanShell,
+  generateTodayPlan,
+  setPlanItemStatus,
+  regenPlanItem,
+  subscribe,
+  hasIndexedBooks,
+  getStreak,
+  getActionsPerDay,
 } from '../state/store.js';
 import { hasApiKey } from '../services/gemini.js';
 import { escapeHtml, todayLong, tapHaptic } from '../services/util.js';
@@ -45,7 +53,9 @@ export function TodayScreen(_props, ctx) {
         });
       },
       onSurprise: () => generate({ surprise: true }),
-      onSkip: () => { /* leave empty */ render(); },
+      onSkip: () => {
+        /* leave empty */ render();
+      },
     });
   }
 
@@ -67,7 +77,9 @@ export function TodayScreen(_props, ctx) {
           <button class="cta-lg" id="te-add">Add a book</button>
         </div>`;
       el.querySelector('#te-add').addEventListener('click', () => {
-        tapHaptic('light'); playSfx('tap'); ctx.nav.switchTab('add');
+        tapHaptic('light');
+        playSfx('tap');
+        ctx.nav.switchTab('add');
       });
       return;
     }
@@ -82,7 +94,9 @@ export function TodayScreen(_props, ctx) {
           <button class="cta-lg" id="te-key">Open Settings</button>
         </div>`;
       el.querySelector('#te-key').addEventListener('click', () => {
-        tapHaptic('light'); playSfx('tap'); ctx.nav.switchTab('profile');
+        tapHaptic('light');
+        playSfx('tap');
+        ctx.nav.switchTab('profile');
       });
       return;
     }
@@ -97,7 +111,9 @@ export function TodayScreen(_props, ctx) {
           <button class="cta-lg" id="te-add">Add a book</button>
         </div>`;
       el.querySelector('#te-add').addEventListener('click', () => {
-        tapHaptic('light'); playSfx('tap'); ctx.nav.switchTab('add');
+        tapHaptic('light');
+        playSfx('tap');
+        ctx.nav.switchTab('add');
       });
       return;
     }
@@ -122,8 +138,16 @@ export function TodayScreen(_props, ctx) {
             <button class="ghost-btn" id="t-surprise">Surprise me</button>
           </div>
         </div>`;
-      el.querySelector('#t-voice').addEventListener('click', () => { tapHaptic('light'); playSfx('tap'); askRoutine(); });
-      el.querySelector('#t-surprise').addEventListener('click', () => { tapHaptic('light'); playSfx('tap'); generate({ surprise: true }); });
+      el.querySelector('#t-voice').addEventListener('click', () => {
+        tapHaptic('light');
+        playSfx('tap');
+        askRoutine();
+      });
+      el.querySelector('#t-surprise').addEventListener('click', () => {
+        tapHaptic('light');
+        playSfx('tap');
+        generate({ surprise: true });
+      });
 
       if (!promptedSheet && !routine) {
         promptedSheet = true;
@@ -160,15 +184,23 @@ export function TodayScreen(_props, ctx) {
       </div>
       <ol class="plan-list">${cards}</ol>
       <p class="td-hint">${
-        items.every(i => i.status && i.status !== 'pending')
+        items.every((i) => i.status && i.status !== 'pending')
           ? 'Whole page done. Come back tomorrow.'
           : `${items.length} small actions. Do what you can.`
       }</p>`;
 
-    el.querySelector('#t-revoice').addEventListener('click', () => { tapHaptic('light'); playSfx('tap'); askRoutine(); });
-    el.querySelector('#t-surprise2').addEventListener('click', () => { tapHaptic('light'); playSfx('tap'); generate({ surprise: true }); });
+    el.querySelector('#t-revoice').addEventListener('click', () => {
+      tapHaptic('light');
+      playSfx('tap');
+      askRoutine();
+    });
+    el.querySelector('#t-surprise2').addEventListener('click', () => {
+      tapHaptic('light');
+      playSfx('tap');
+      generate({ surprise: true });
+    });
 
-    el.querySelectorAll('.plan-item').forEach(li => {
+    el.querySelectorAll('.plan-item').forEach((li) => {
       const id = li.dataset.id;
       const srcToggle = li.querySelector('.pi-src-toggle');
       if (srcToggle) {
@@ -179,34 +211,42 @@ export function TodayScreen(_props, ctx) {
           quote.toggleAttribute('hidden', !open);
           srcToggle.setAttribute('aria-expanded', String(open));
           srcToggle.classList.toggle('is-open', open);
-          tapHaptic('light'); playSfx('tap');
+          tapHaptic('light');
+          playSfx('tap');
         });
       }
-      li.querySelectorAll('.pi-btn').forEach(btn => {
+      li.querySelectorAll('.pi-btn').forEach((btn) => {
         btn.addEventListener('click', async (e) => {
           e.stopPropagation();
           const act = btn.dataset.act;
           if (act === 'done') {
             setPlanItemStatus(id, 'done');
-            playSfx('success'); tapHaptic('success');
+            playSfx('success');
+            tapHaptic('success');
           } else if (act === 'skip') {
             setPlanItemStatus(id, 'skipped');
-            playSfx('skip'); tapHaptic('light');
+            playSfx('skip');
+            tapHaptic('light');
           } else if (act === 'postpone') {
             setPlanItemStatus(id, 'postponed');
-            playSfx('postpone'); tapHaptic('light');
+            playSfx('postpone');
+            tapHaptic('light');
             toast('Postponed — back tomorrow.', 'ok');
           } else if (act === 'regen') {
-            playSfx('regen'); tapHaptic('medium');
+            playSfx('regen');
+            tapHaptic('medium');
             li.classList.add('is-regen');
-            try { await regenPlanItem(id); }
-            catch (err) {
+            try {
+              await regenPlanItem(id);
+            } catch (err) {
               const msg = /failed to fetch|networkerror|timeout/i.test(String(err.message))
                 ? "Couldn't reach Gemini. Check your connection."
-                : (err.message || 'Regen failed');
-              toast(msg, 'err'); playSfx('error');
+                : err.message || 'Regen failed';
+              toast(msg, 'err');
+              playSfx('error');
+            } finally {
+              li.classList.remove('is-regen');
             }
-            finally { li.classList.remove('is-regen'); }
           }
         });
       });
