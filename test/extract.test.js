@@ -49,6 +49,14 @@ describe('cleanText', () => {
   it('terminates heading lines so they do not merge into the next sentence', () => {
     expect(cleanText('Chapter One\nThe day began.')).toBe('Chapter One. The day began.');
   });
+
+  it('terminates a heading followed by a blank line and keeps the break', () => {
+    expect(cleanText('Chapter One\n\nThe day began.')).toBe('Chapter One.\n\nThe day began.');
+  });
+
+  it('leaves a paragraph that already ends in punctuation alone', () => {
+    expect(cleanText('It ended.\n\nThe day began.')).toBe('It ended.\n\nThe day began.');
+  });
 });
 
 describe('splitSentences', () => {
@@ -148,6 +156,13 @@ describe('extractActions', () => {
       'Write your three priorities on paper before breakfast, every single day.',
     ].join(' ');
     expect(extractActions(text)).toHaveLength(2);
+  });
+
+  it('does not glue a heading onto the first sentence of the next paragraph', () => {
+    const text = 'Morning Habits\n\nWrite down three priorities each morning before you open your inbox.';
+    expect(extractActions(text)).toEqual([
+      'Write down three priorities each morning before you open your inbox.',
+    ]);
   });
 
   it('falls back to low-scoring sentences when too few actions exist', () => {
