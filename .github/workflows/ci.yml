@@ -60,3 +60,24 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t dailypage:ci .
+      - name: Start the container and wait for its health check
+        run: |
+          docker run -d --name dailypage -p 5174:5174 dailypage:ci
+          for _ in $(seq 1 45); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' dailypage)
+            if [ "$status" = healthy ]; then break; fi
+            sleep 2
+          done
+          docker inspect -f '{{.State.Health.Status}}' dailypage | grep -qx healthy
+          curl -fsS http://localhost:5174/healthz
+          curl -fsS http://localhost:5174/api/books
+      - name: Container logs
+        if: always()
+        run: docker logs dailypage || true
