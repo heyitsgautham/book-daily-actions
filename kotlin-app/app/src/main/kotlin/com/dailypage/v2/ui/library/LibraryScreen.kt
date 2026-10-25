@@ -47,7 +47,7 @@ fun LibraryScreen(state: LibraryUiState, vm: LibraryViewModel) {
             Text("LIBRARY", color = tokens.amber, fontSize = 11.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "${state.books.size} books · tap to load a seed.",
+                text = libraryHeadline(state.books.size),
                 color = tokens.ink,
                 fontSize = 22.sp,
                 fontFamily = FontFamily.Serif,
@@ -130,4 +130,9 @@ private fun SeedRow(
         }
         Icon(Icons.Outlined.Add, contentDescription = "Add", tint = tokens.amber)
     }
+}
+
+internal fun libraryHeadline(bookCount: Int): String {
+    val books = if (bookCount == 1) "1 book" else "$bookCount books"
+    return "$books · tap to load a seed."
 }
