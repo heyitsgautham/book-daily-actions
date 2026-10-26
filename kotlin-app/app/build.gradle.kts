@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.ktlint)
+    alias(libs.plugins.kover)
 }
 
 // Every resolved configuration is pinned in app/gradle.lockfile, so a build
@@ -17,6 +18,33 @@ dependencyLocking {
 
 kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+}
+
+// Line coverage of the JVM unit tests, from ./gradlew :app:koverVerifyDebug.
+// Composables, the Android entry points and generated code run only on a
+// device, so they stay out of the measure.
+kover {
+    reports {
+        filters {
+            excludes {
+                annotatedBy("androidx.compose.runtime.Composable")
+                packages("com.dailypage.v2.ui.theme")
+                classes(
+                    "*.BuildConfig",
+                    "*ComposableSingletons*",
+                    "*_Impl",
+                    "*_Impl\$*",
+                    "com.dailypage.v2.MainActivity",
+                    "com.dailypage.v2.DailyPageApp"
+                )
+            }
+        }
+        variant("debug") {
+            verify {
+                rule { minBound(50) }
+            }
+        }
+    }
 }
 
 // Style rules live in .editorconfig at the repo root.

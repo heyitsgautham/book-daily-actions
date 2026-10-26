@@ -141,6 +141,8 @@ jobs:
         run: ./gradlew :app:ktlintCheck
       - name: Test
         run: ./gradlew :app:testDebugUnitTest
+      - name: Coverage
+        run: ./gradlew :app:koverVerifyDebug :app:koverXmlReportDebug
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug
       - name: Upload test reports
@@ -149,6 +151,12 @@ jobs:
         with:
           name: kotlin-test-reports
           path: kotlin-app/app/build/reports/tests/
+          retention-days: 7
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v7
+        with:
+          name: kotlin-coverage
+          path: kotlin-app/app/build/reports/kover/reportDebug.xml
           retention-days: 7
 
   capacitor:
