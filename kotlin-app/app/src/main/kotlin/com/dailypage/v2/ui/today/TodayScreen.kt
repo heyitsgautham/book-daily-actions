@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -280,7 +281,10 @@ private fun PlanCard(
         )
         Spacer(Modifier.height(12.dp))
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            // Pull the first 48dp touch target back so its 40dp circle lines
+            // up with the text above.
+            modifier = Modifier.offset(x = (-4).dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             CircleAction(label = "Done", color = if (done) tokens.moss else tokens.rule, onClick = onDone) {
@@ -299,14 +303,15 @@ private fun PlanCard(
     }
 }
 
+// A 40dp tinted circle inside IconButton's 48dp touch target. Drawing the
+// circle on the IconButton itself let the touch targets' padding swallow the
+// row's spacing, so the four circles touched each other.
 @Composable
 private fun CircleAction(label: String, color: androidx.compose.ui.graphics.Color, onClick: () -> Unit, content: @Composable () -> Unit) {
-    IconButton(
-        onClick = onClick,
-        modifier = Modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .background(color)
-            .testTag("action-$label")
-    ) { content() }
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp).testTag("action-$label")) {
+        Box(
+            modifier = Modifier.size(40.dp).clip(CircleShape).background(color),
+            contentAlignment = Alignment.Center
+        ) { content() }
+    }
 }
