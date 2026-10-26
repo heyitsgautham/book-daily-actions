@@ -67,6 +67,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t dailypage:ci .
+      - name: Check that TZ sets the container's calendar day
+        run: |
+          docker run --rm -e TZ=Asia/Kolkata dailypage:ci \
+            node -e "process.exit(new Date(0).getTimezoneOffset() === -330 ? 0 : 1)"
       - name: Start the container and wait for its health check
         run: |
           docker run -d --name dailypage -p 5174:5174 dailypage:ci

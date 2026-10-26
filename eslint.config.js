@@ -19,7 +19,7 @@ export default [
   },
   {
     files: ['public/**/*.js'],
-    languageOptions: { sourceType: 'script', globals: globals.browser },
+    languageOptions: { globals: globals.browser },
   },
   {
     files: ['public-mobile/**/*.js'],

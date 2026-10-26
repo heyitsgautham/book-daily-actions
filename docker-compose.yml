@@ -9,6 +9,8 @@ services:
       - '${PORT:-5174}:5174'
     environment:
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Today's pick and tried dates follow this zone's calendar day.
+      TZ: ${TZ:-UTC}
     volumes:
       - dailypage-data:/app/data
     restart: unless-stopped

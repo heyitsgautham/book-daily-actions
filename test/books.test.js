@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { computeStats, createBook, dayOfYear, isoDay, pickToday, setTried } from '../src/books.js';
+import {
+  computeStats,
+  createBook,
+  dayOfYear,
+  localDay,
+  pickToday,
+  setTried,
+} from '../src/books.js';
 import { withTimezone } from './helpers/timezone.js';
 
 const NOON = new Date('2026-03-10T12:00:00Z');
@@ -24,9 +31,15 @@ function book(id, actionTexts, extra = {}) {
   };
 }
 
-describe('isoDay', () => {
-  it('returns the UTC calendar date', () => {
-    expect(isoDay(new Date('2026-01-05T23:30:00Z'))).toBe('2026-01-05');
+describe('localDay', () => {
+  it('returns the local calendar date, not the UTC one', () => {
+    const instant = new Date('2026-01-05T20:00:00Z');
+    expect(withTimezone('Asia/Kolkata', () => localDay(instant))).toBe('2026-01-06');
+    expect(withTimezone('America/Los_Angeles', () => localDay(instant))).toBe('2026-01-05');
+  });
+
+  it('zero-pads month and day', () => {
+    expect(localDay(new Date(2026, 1, 3, 12))).toBe('2026-02-03');
   });
 });
 
@@ -113,6 +126,16 @@ describe('setTried', () => {
     const a = { tried: true, triedDates: ['2026-03-10'] };
     setTried(a, { undo: true, now: NOON });
     expect(a).toEqual({ tried: false, triedDates: [] });
+  });
+
+  it('records the same local day that pickToday uses', () => {
+    // 01:30 on 11 March in India is still 10 March in UTC.
+    const lateNight = new Date('2026-03-10T20:00:00Z');
+    withTimezone('Asia/Kolkata', () => {
+      const a = setTried({ tried: false, triedDates: [] }, { now: lateNight });
+      expect(a.triedDates).toEqual(['2026-03-11']);
+      expect(dayOfYear(lateNight)).toBe(70);
+    });
   });
 
   it('tolerates actions saved without a triedDates list', () => {

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeTestApp, seedBook } from './helpers/tmpApp.js';
+import { withTimezone } from './helpers/timezone.js';
 
 const NOW = new Date('2026-03-10T12:00:00Z');
 let ctx;
@@ -65,6 +66,16 @@ describe('POST /api/books/:id/actions/:actionId/tried', () => {
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ id: 'act-1', tried: true, triedDates: ['2026-03-10'] });
     expect(store.load()[0].actions[0].tried).toBe(true);
+  });
+
+  it('records the local day of the pick it was shown on', async () => {
+    // 01:30 on 11 March in India, still 10 March in UTC.
+    await withTimezone('Asia/Kolkata', async () => {
+      const { app, store } = setup({ now: () => new Date('2026-03-10T20:00:00Z') });
+      seedBook(store);
+      const res = await request(app).post('/api/books/book-1/actions/act-1/tried').send({});
+      expect(res.body.triedDates).toEqual(['2026-03-11']);
+    });
   });
 
   it('works without a JSON body', async () => {

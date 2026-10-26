@@ -1,4 +1,6 @@
 // ===== DailyPage frontend =====
+import { dayOfYear, formatDay, localDay } from './dates.js';
+
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
@@ -11,10 +13,6 @@ const state = {
 };
 
 // ---------- helpers ----------
-function fmtDate(d) {
-  const opts = { month: 'long', day: 'numeric' };
-  return new Date(d).toLocaleDateString('en-US', opts);
-}
 function todayLong() {
   return new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 }
@@ -96,7 +94,7 @@ function renderToday() {
     return;
   }
   const { book, action } = state.today;
-  const triedToday = (action.triedDates || []).includes(new Date().toISOString().slice(0, 10));
+  const triedToday = (action.triedDates || []).includes(localDay());
 
   heroEl.innerHTML = `
     <div>${escapeHtml(truncate(action.text, 140))}</div>
@@ -104,7 +102,7 @@ function renderToday() {
   `;
 
   const cvIdx = coverIndex(book.id);
-  const dayNum = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
+  const dayNum = dayOfYear();
 
   cardEl.innerHTML = `
     <div class="pc-main">
@@ -208,7 +206,7 @@ function renderBookDetail(id) {
       <div class="bm-author">${book.author ? escapeHtml(book.author) : 'Unknown author'}</div>
       <div class="bm-bits">
         ${book.pages} pages
-        <span class="sep">·</span> Added ${fmtDate(book.uploadedAt)}
+        <span class="sep">·</span> Added ${formatDay(book.uploadedAt)}
         <span class="sep">·</span> ${book.actions.filter((a) => a.tried).length}/${book.actions.length} tried
       </div>
       <div class="bm-actions">
@@ -226,7 +224,7 @@ function renderBookDetail(id) {
         <button class="try-btn ${a.tried ? 'done' : ''}" data-book="${book.id}" data-action="${a.id}">
           ${a.tried ? '✓ Tried' : 'Try this'}
         </button>
-        <span class="ac-streak">${a.triedDates && a.triedDates.length ? a.triedDates.length + 'x · last ' + fmtDate(a.triedDates[a.triedDates.length - 1]) : 'Not yet'}</span>
+        <span class="ac-streak">${a.triedDates && a.triedDates.length ? a.triedDates.length + 'x · last ' + formatDay(a.triedDates[a.triedDates.length - 1]) : 'Not yet'}</span>
       </div>
     </li>
   `,

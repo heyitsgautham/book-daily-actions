@@ -3,8 +3,11 @@
 
 import { randomUUID } from 'node:crypto';
 
-export function isoDay(date) {
-  return date.toISOString().slice(0, 10);
+// Local calendar date as YYYY-MM-DD. Tried dates use the same local day as
+// today's pick, so an action tried at 1 a.m. counts for the day it was shown.
+export function localDay(date) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 // Day of the year in local time, 1 on January 1st. Counting whole calendar
@@ -35,7 +38,7 @@ export function createBook({ title, author, pages, actions, now, newId = randomU
 // Records (or with undo, removes) today's date on an action. An action counts
 // as tried while it has at least one tried date. Mutates and returns it.
 export function setTried(action, { undo = false, now }) {
-  const today = isoDay(now);
+  const today = localDay(now);
   const dates = action.triedDates || [];
   if (undo) {
     action.triedDates = dates.filter((d) => d !== today);

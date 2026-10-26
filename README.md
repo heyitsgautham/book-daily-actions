@@ -52,7 +52,9 @@ Each one is optional, and a bad value stops startup with a message naming it.
 | `LOG_LEVEL` | `info` | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent` |
 | `DATA_DIR` | `data` | Folder holding `books.json` |
 | `UPLOAD_DIR` | `uploads` | Folder for PDFs while they parse, emptied after each upload |
+| `TZ` | the machine's zone | IANA zone such as `Asia/Kolkata`, whose midnight starts a new day for today's pick and tried dates |
 
+Node itself reads `TZ`, so leave it unset rather than empty, since an empty `TZ` means UTC.
 `GEMINI_API_KEY` and `GEMINI_BASE` in `.env.example` are read only by `scripts/build-seeds.mjs`, never by the server.
 
 ## Run with Docker
@@ -63,7 +65,8 @@ docker compose up --build
 
 Compose builds the image from `Dockerfile`, publishes port 5174, and keeps the shelf on the `dailypage-data` volume.
 The image runs as the `node` user and polls `GET /healthz` as its health check.
-Set `PORT` or `LOG_LEVEL` in `.env` to change them for compose.
+Set `PORT`, `LOG_LEVEL` or `TZ` in `.env` to change them for compose.
+The container runs on UTC unless `TZ` is set.
 
 ## Test
 
