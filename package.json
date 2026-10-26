@@ -1,6 +1,6 @@
 {
   "name": "dailypage",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Turn a book PDF into small daily actions, with an Express web app and two Android apps",
   "main": "server.js",
   "scripts": {
