@@ -56,8 +56,27 @@ class StreakTest {
             log(today.minusDays(4), 1)
         )
         val r = Streak.compute(today, logs, listOf(item(PlanItemStatus.DONE)))
-        // today + yesterday + grace (-2 missing) → break before -4
+        // today + yesterday, then two misses: nothing was bridged, so no grace.
         assertEquals(2, r.days)
+        assertFalse(r.graceUsed)
+    }
+
+    @Test fun a_streak_that_simply_starts_today_used_no_grace() {
+        val r = Streak.compute(today, emptyList(), listOf(item(PlanItemStatus.DONE)))
+        assertEquals(1, r.days)
+        assertFalse(r.graceUsed)
+    }
+
+    @Test fun only_one_miss_is_forgiven() {
+        val logs = listOf(
+            log(today.minusDays(1), 1),
+            // miss -2, bridged
+            log(today.minusDays(3), 1),
+            // miss -4, not bridged
+            log(today.minusDays(5), 1)
+        )
+        val r = Streak.compute(today, logs, listOf(item(PlanItemStatus.DONE)))
+        assertEquals(3, r.days)
         assertTrue(r.graceUsed)
     }
 }

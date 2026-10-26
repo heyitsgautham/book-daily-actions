@@ -18,12 +18,19 @@ object Streak {
         var date = today
         var streak = 0
         var grace = false
+        // A skipped-over miss only counts as grace once an earlier done day
+        // shows the streak really continued past it.
+        var pendingGrace = false
         while (true) {
             val key = date.toString()
             val isToday = date == today
             val done = if (isToday) todayHasDone else (byDate[key]?.done ?: 0) > 0
             if (done) {
                 streak++
+                if (pendingGrace) {
+                    grace = true
+                    pendingGrace = false
+                }
                 date = date.minusDays(1)
                 continue
             }
@@ -33,8 +40,8 @@ object Streak {
                 continue
             }
             // Grace only kicks in after at least one day of streak earned.
-            if (streak > 0 && !grace) {
-                grace = true
+            if (streak > 0 && !grace && !pendingGrace) {
+                pendingGrace = true
                 date = date.minusDays(1)
                 continue
             }
