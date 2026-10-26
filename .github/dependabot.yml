@@ -50,3 +50,10 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # These releases need Android Gradle plugin 9.1 and compileSdk 37. The
+      # app is on AGP 8.13 and compileSdk 35 until that migration lands.
+      - dependency-name: androidx.core:core-ktx
+        versions: ['>=1.19.0']
+      - dependency-name: androidx.navigation:navigation-compose
+        versions: ['>=2.10.0']

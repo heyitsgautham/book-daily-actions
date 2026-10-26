@@ -15,6 +15,10 @@ dependencyLocking {
     lockAllConfigurations()
 }
 
+kotlin {
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+}
+
 // Style rules live in .editorconfig at the repo root.
 ktlint {
     version.set(libs.versions.ktlint.cli.get())
@@ -47,8 +51,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-
-    kotlinOptions { jvmTarget = "17" }
 
     buildFeatures { compose = true }
 
