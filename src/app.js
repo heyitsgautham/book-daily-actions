@@ -5,6 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import express from 'express';
+import helmet from 'helmet';
 import multer from 'multer';
 import { pinoHttp } from 'pino-http';
 import { computeStats, createBook, pickToday, setTried } from './books.js';
@@ -22,6 +23,26 @@ import {
 import { PdfReadError, parsePdfBuffer } from './pdf.js';
 
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+
+// The web client loads only its own files plus Google Fonts, and builds its
+// markup with style attributes, hence 'unsafe-inline' for styles but never
+// for scripts. The server usually runs over plain HTTP on a laptop or LAN,
+// so helmet's upgrade-insecure-requests and HSTS are left off: on a LAN
+// address they would send the browser to an HTTPS port nothing listens on.
+export const CONTENT_SECURITY_POLICY = {
+  useDefaults: true,
+  directives: {
+    defaultSrc: ["'self'"],
+    scriptSrc: ["'self'"],
+    styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+    fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+    imgSrc: ["'self'", 'data:'],
+    connectSrc: ["'self'"],
+    objectSrc: ["'none'"],
+    frameAncestors: ["'none'"],
+    upgradeInsecureRequests: null,
+  },
+};
 
 // A caller's X-Request-Id is reused when it is short and plain, so a proxy's
 // id lines up with ours. Anything else gets a fresh UUID.
@@ -69,6 +90,9 @@ export function createApp({
 
   const app = express();
   app.disable('x-powered-by');
+  app.use(
+    helmet({ contentSecurityPolicy: CONTENT_SECURITY_POLICY, strictTransportSecurity: false }),
+  );
   app.use(
     pinoHttp({
       logger,

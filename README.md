@@ -140,6 +140,13 @@ A 500 body also includes `requestId`, so a user can quote it when reporting a fa
 
 Health probes and scrapes of `/healthz` and `/metrics` stay out of the request log.
 
+### Security headers
+
+helmet sets the usual hardening headers on every response, including errors.
+The Content-Security-Policy allows scripts only from the server itself, styles from the server, inline style attributes and Google Fonts, and fonts from Google Fonts.
+HSTS and `upgrade-insecure-requests` stay off, because the server usually runs over plain HTTP on a laptop or LAN, and they would send a LAN browser to an HTTPS port nothing listens on.
+Put the server behind a TLS proxy before exposing it to the internet.
+
 ## Architecture
 
 ```
