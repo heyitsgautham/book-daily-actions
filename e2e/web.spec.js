@@ -92,3 +92,20 @@ test('opening the app with a damaged shelf says why the shelf is empty', async (
   await expect(page.locator('#toast')).toHaveClass(/err/);
   await expect(page.locator('#toast')).toBeInViewport();
 });
+
+test('a server error gives the user a reference to quote', async ({ page }) => {
+  // A read-only shelf folder makes saving the new book fail with a 500.
+  const dir = process.env.E2E_DATA_DIR;
+  const mode = fs.statSync(dir).mode;
+  fs.chmodSync(dir, 0o555);
+  try {
+    const response = page.waitForResponse('**/api/books');
+    await upload(page, 'Field Notes');
+    const { requestId } = await (await response).json();
+    await expect(page.locator('#toast')).toHaveText(
+      `Failed to process PDF. Reference ${requestId.slice(0, 8)}`,
+    );
+  } finally {
+    fs.chmodSync(dir, mode);
+  }
+});

@@ -51,7 +51,11 @@ async function api(path, opts = {}) {
   if (!res.ok) {
     let msg = 'Request failed';
     try {
-      msg = (await res.json()).error || msg;
+      const body = await res.json();
+      msg = body.error || msg;
+      // A 500 carries the id the server logged it under. The first 8
+      // characters are enough to find it in the log.
+      if (body.requestId) msg += `. Reference ${String(body.requestId).slice(0, 8)}`;
     } catch {}
     throw new Error(msg);
   }
