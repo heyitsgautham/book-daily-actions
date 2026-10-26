@@ -33,7 +33,7 @@ export default [
     },
   },
   {
-    files: ['server.js', 'src/**/*.js', 'scripts/**/*.mjs', 'test/**/*.js', '*.config.js'],
+    files: ['server.js', 'src/**/*.js', 'scripts/**/*.mjs', 'test/**/*.js', 'e2e/**/*.js', '*.config.js'],
     languageOptions: { globals: globals.node },
   },
   {

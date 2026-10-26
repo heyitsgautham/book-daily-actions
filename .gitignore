@@ -53,3 +53,5 @@ ios/DerivedData/
 
 # Test coverage output
 coverage/
+playwright-report/
+test-results/
