@@ -64,5 +64,5 @@ If you add an environment variable, add it to `.env.example` and the README tabl
 ## Android apps
 
 The Android projects in `capacitor-app/android/` and `kotlin-app/` build with Gradle and need the Android SDK and JDK 21.
-CI runs the Kotlin unit tests and builds both debug APKs on every push.
-Run `./gradlew :app:testDebugUnitTest` in `kotlin-app/` before you push Kotlin changes, and `npm run build` in `capacitor-app/` after you change the Capacitor shell or its plugins.
+CI runs ktlint and the Kotlin unit tests and builds both debug APKs on every push.
+Run `./gradlew :app:ktlintCheck :app:testDebugUnitTest` in `kotlin-app/` before you push Kotlin changes, and `npm run build` in `capacitor-app/` after you change the Capacitor shell or its plugins.

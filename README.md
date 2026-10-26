@@ -87,6 +87,8 @@ CI runs the unit tests and builds the debug APK on every push, and the instrumen
 
 ```bash
 cd kotlin-app
+./gradlew :app:ktlintCheck          # ktlint, rules in .editorconfig
+./gradlew :app:ktlintFormat         # fix what it can
 ./gradlew :app:testDebugUnitTest
 ```
 

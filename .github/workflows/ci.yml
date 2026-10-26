@@ -103,7 +103,7 @@ jobs:
         run: docker logs dailypage || true
 
   kotlin:
-    name: Kotlin app unit tests and build
+    name: Kotlin app lint, unit tests and build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -116,6 +116,8 @@ jobs:
           java-version: 21
       # Also validates the Gradle wrapper jar against Gradle's published checksums.
       - uses: gradle/actions/setup-gradle@v5
+      - name: Lint
+        run: ./gradlew :app:ktlintCheck
       - name: Test
         run: ./gradlew :app:testDebugUnitTest
       - name: Build debug APK
