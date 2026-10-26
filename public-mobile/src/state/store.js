@@ -353,19 +353,13 @@ export async function addBook(file, titleInput, authorInput, onProgress) {
   const bookId = uuid();
   await putChunks(bookId, chunks, embeddings);
 
-  // Fetch cover in background — don't block.
-  let coverUrl = '';
-  try {
-    coverUrl = await fetchCoverUrl(title, author);
-  } catch {}
-
   const book = {
     id: bookId,
     title: title.trim(),
     author,
     pages: numpages || 0,
     chunks: chunks.length,
-    coverUrl,
+    coverUrl: '',
     indexed: true,
     addedAt: new Date().toISOString(),
   };
@@ -373,7 +367,23 @@ export async function addBook(file, titleInput, authorInput, onProgress) {
   saveBooks(books);
   onProgress?.({ phase: 'done', pct: 1 });
   emit();
+  // The book is usable now. Its cover arrives whenever Open Library answers,
+  // so a slow network never holds up the add.
+  attachCover(bookId, title, author);
   return book;
+}
+
+function attachCover(bookId, title, author) {
+  fetchCoverUrl(title, author)
+    .then((coverUrl) => {
+      if (!coverUrl) return;
+      const book = getBook(bookId);
+      if (!book) return; // removed while the lookup was in flight
+      books = books.map((b) => (b.id === bookId ? { ...b, coverUrl } : b));
+      saveBooks(books);
+      emit();
+    })
+    .catch(() => {});
 }
 
 // Install a prebuilt seed book — no Gemini call. Idempotent on slug.
