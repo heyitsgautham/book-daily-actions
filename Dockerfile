@@ -1,6 +1,6 @@
 # Image for the DailyPage web server (server.js + public/).
 # The Android apps under capacitor-app/ and kotlin-app/ are built separately.
-FROM node:22-alpine
+FROM node:26-alpine
 
 ENV NODE_ENV=production
 WORKDIR /app
