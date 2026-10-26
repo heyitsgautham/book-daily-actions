@@ -86,7 +86,7 @@ fun RootNav(container: AppContainer) {
                 LibraryScreen(state, vm)
             }
             composable(Tab.Stats.route) {
-                val vm = viewModel { StatsViewModel(container.db) }
+                val vm = viewModel { StatsViewModel(container.planRepo, container.db) }
                 val state by vm.state.collectAsState()
                 StatsScreen(state)
             }

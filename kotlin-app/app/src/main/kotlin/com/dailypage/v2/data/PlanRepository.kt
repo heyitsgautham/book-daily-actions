@@ -13,6 +13,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 
 class PlanRepository(
@@ -26,10 +27,18 @@ class PlanRepository(
      * it, and then the new day's plan, empty until generated, takes over.
      * Rolling up is idempotent, so doing it again for the first day is harmless.
      */
+    fun todayItems(pollMs: Long = CalendarDay.POLL_MS): Flow<List<PlanItem>> = todayPlan(pollMs).map { it.items }
+
+    /** [todayItems] together with the date they belong to. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun todayItems(pollMs: Long = CalendarDay.POLL_MS): Flow<List<PlanItem>> = CalendarDay.changes(clock, pollMs)
+    fun todayPlan(pollMs: Long = CalendarDay.POLL_MS): Flow<DayPlan> = CalendarDay.changes(clock, pollMs)
         .onEach { rollupPastDays() }
-        .flatMapLatest { db.planDao().itemsForDate(it.toString()) }
+        .flatMapLatest { day ->
+            val date = day.toString()
+            db.planDao().itemsForDate(date).map { DayPlan(date, it) }
+        }
+
+    data class DayPlan(val date: String, val items: List<PlanItem>)
 
     suspend fun loadOrEmpty(date: String): List<PlanItem> = db.planDao().itemsForDateOnce(date)
 
