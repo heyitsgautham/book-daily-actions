@@ -175,6 +175,8 @@ a { color: inherit; text-decoration: none; }
 .block.hidden { display: none; }
 .block-head {
   display: flex; align-items: baseline; justify-content: space-between;
+  /* On a phone the date drops under the heading instead of squeezing it. */
+  flex-wrap: wrap; column-gap: 16px; row-gap: 4px;
   margin-bottom: 22px; border-bottom: 1px solid var(--rule); padding-bottom: 10px;
 }
 .block-head h2 {

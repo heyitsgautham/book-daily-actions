@@ -109,3 +109,16 @@ test('a server error gives the user a reference to quote', async ({ page }) => {
     fs.chmodSync(dir, mode);
   }
 });
+
+test('section headings stay on one line at phone width', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await upload(page, 'Field Notes');
+  await expect(page.locator('#today-date')).not.toBeEmpty();
+  for (const id of ['#today', '#shelf', '#upload']) {
+    const heading = page.locator(`${id} .block-head h2`);
+    // One line of a 32px heading is about 38px tall, two lines about 78px.
+    const fontSize = await heading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    const box = await heading.boundingBox();
+    expect(box.height, `${id} heading wraps`).toBeLessThan(fontSize * 2);
+  }
+});
