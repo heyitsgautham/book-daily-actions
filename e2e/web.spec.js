@@ -31,6 +31,7 @@ test.beforeEach(async ({ page }) => {
 
 test('uploading a PDF fills the shelf and opens the book', async ({ page }) => {
   await upload(page, 'Field Notes');
+  await expect(page.locator('#toast')).toHaveText('Pulled 3 actions from "Field Notes".');
   await expect(page.locator('#shelf-count')).toHaveText('1 book');
   await expect(page.locator('#bd-title')).toHaveText('Field Notes');
   await expect(page.locator('#bd-actions .action-card')).toHaveCount(3);
@@ -42,6 +43,11 @@ test("marking today's action tried updates the card and the counters", async ({ 
   await page.click('#today-try');
   await expect(page.locator('#today-try')).toHaveText('✓ Tried today');
   await expect(page.locator('#stats-pill')).toHaveText('1/3 tried · 1d');
+});
+
+test('a one-sentence book says it pulled 1 action', async ({ page }) => {
+  await upload(page, 'Postcard', [LINES[0]]);
+  await expect(page.locator('#toast')).toHaveText('Pulled 1 action from "Postcard".');
 });
 
 test('removing a book empties the shelf', async ({ page }) => {

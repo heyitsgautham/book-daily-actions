@@ -330,7 +330,7 @@ function setupUpload() {
           });
         return r.json();
       });
-      toast(`Pulled 5 actions from "${book.title}".`, 'ok');
+      toast(`Pulled ${plural(book.actions.length, 'action')} from "${book.title}".`, 'ok');
       $('#in-title').value = '';
       $('#in-author').value = '';
       setFile(null);
