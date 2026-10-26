@@ -69,8 +69,8 @@ export async function fetchCoverUrl(title, author) {
     saveCache(cache);
     return url;
   } catch {
-    cache[k] = '';
-    saveCache(cache);
+    // Offline or Open Library down: show no cover now, but leave the cache
+    // alone so the next lookup tries again instead of remembering "no cover".
     return '';
   }
 }
