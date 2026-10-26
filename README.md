@@ -157,7 +157,7 @@ A 500 body also includes `requestId`, so a user can quote it when reporting a fa
 | `http_request_duration_seconds` | `method`, `route` | Request duration histogram, buckets from 5 ms to 30 s |
 | `dailypage_uploads_total` | `outcome` | PDF uploads that were `added`, `rejected` with a 4xx, or `failed` with a 5xx |
 | `dailypage_unhandled_errors_total` | | Errors that reached the error handler as a 500 |
-| `process_*`, `nodejs_*` | | CPU, memory, event loop lag and GC from prom-client's default collectors |
+| `process_*`, `nodejs_*` | | CPU, memory, event loop lag and GC from the Prometheus client's default collectors |
 
 Health probes and scrapes of `/healthz` and `/metrics` stay out of the request log.
 
@@ -178,7 +178,7 @@ src/
   config.js            zod schema for environment variables
   validation.js        zod schemas for request bodies, PDF signature check
   logger.js            pino logger
-  metrics.js           prom-client registry, request and upload counters
+  metrics.js           Prometheus registry, request and upload counters
   types.d.ts           Book, Action, BookStore and other shapes the JSDoc refers to
   pdf.js               PDF text and metadata through pdfjs-dist
   extract.js           action sentence scoring and title guessing

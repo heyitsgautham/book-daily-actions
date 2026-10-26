@@ -1,7 +1,7 @@
 // Prometheus metrics for the HTTP server, served at GET /metrics.
 // Each app gets its own registry, so tests can build many apps side by side.
 
-import client from 'prom-client';
+import client from '@prometheus-io/client';
 
 /**
  * @param {{ processMetrics?: boolean }} [options]

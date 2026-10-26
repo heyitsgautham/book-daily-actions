@@ -48,7 +48,7 @@ export interface Stats {
 export type UploadOutcome = 'added' | 'rejected' | 'failed';
 
 export interface Metrics {
-  registry: import('prom-client').Registry;
+  registry: import('@prometheus-io/client').Registry;
   middleware: import('express').RequestHandler;
   upload(outcome: UploadOutcome): void;
   unhandledError(): void;
