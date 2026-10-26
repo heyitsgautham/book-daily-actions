@@ -71,6 +71,38 @@ describe('shutdownHandler', () => {
     expect(lines[0]).toMatchObject({ msg: 'shutting down', signal: 'SIGTERM' });
   });
 
+  it('sends queued error reports before exiting 0', async () => {
+    const { logger } = quietLogger();
+    const server = /** @type {any} */ ({ close: (done) => done() });
+    const exit = vi.fn();
+    let finishFlush;
+    const reporter = {
+      enabled: true,
+      capture: vi.fn(),
+      flush: vi.fn(() => new Promise((resolve) => (finishFlush = resolve))),
+    };
+    shutdownHandler(server, logger, { exit, reporter, flushMs: 300 })('SIGTERM');
+    expect(reporter.flush).toHaveBeenCalledWith(300);
+    expect(exit).not.toHaveBeenCalled();
+    finishFlush(true);
+    await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(0));
+  });
+
+  it('still exits 0 when sending the queued reports fails', async () => {
+    const { logger } = quietLogger();
+    const server = /** @type {any} */ ({ close: (done) => done() });
+    const exit = vi.fn();
+    const reporter = {
+      enabled: true,
+      capture: vi.fn(),
+      flush: vi.fn(async () => {
+        throw new Error('network down');
+      }),
+    };
+    shutdownHandler(server, logger, { exit, reporter })('SIGTERM');
+    await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(0));
+  });
+
   it('exits 1 when requests outlast the grace period', async () => {
     vi.useFakeTimers();
     const { logger, lines } = quietLogger();

@@ -171,6 +171,7 @@ Health probes and scrapes of `/healthz` and `/metrics` stay out of the request l
 
 With `SENTRY_DSN` set, `src/errorReporter.js` loads `@sentry/node` and reports each error the server answers with a 500, tagged `request_id` with the same id as the response body and the log line.
 A crash is reported too, and the process waits up to 2 seconds for the report before it exits 1.
+Stopping the server with SIGTERM or SIGINT also waits up to 2 seconds for reports still queued.
 Client errors, such as a bad request or an unreadable PDF, are not reported.
 The SDK runs with its default integrations off, no tracing, and no headers, cookies, query strings, bodies or user data, so an event carries the error, its stack, the route and the request id.
 Without `SENTRY_DSN` the SDK is never loaded and the server makes no network calls.

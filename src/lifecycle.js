@@ -27,16 +27,33 @@ export function listen(app, { port, host }) {
 
 /**
  * Returns a signal handler that stops accepting connections, lets in-flight
- * requests finish, and exits 0. If they take longer than graceMs it exits 1.
+ * requests finish, sends any error reports still queued, and exits 0. If the
+ * requests take longer than graceMs it exits 1.
  *
  * @param {import('node:http').Server} server
  * @param {import('pino').Logger} logger
- * @param {{ exit?: (code: number) => void, graceMs?: number }} [options]
+ * @param {{
+ *   exit?: (code: number) => void,
+ *   graceMs?: number,
+ *   reporter?: import('./types.js').ErrorReporter,
+ *   flushMs?: number,
+ * }} [options]
  */
-export function shutdownHandler(server, logger, { exit = process.exit, graceMs = 10_000 } = {}) {
+export function shutdownHandler(
+  server,
+  logger,
+  { exit = process.exit, graceMs = 10_000, reporter, flushMs = 2000 } = {},
+) {
   return (/** @type {string} */ signal) => {
     logger.info({ signal }, 'shutting down');
-    server.close(() => exit(0));
+    server.close(() => {
+      // A 500 answered just before docker stop is still in the send queue.
+      if (!reporter?.enabled) return exit(0);
+      reporter.flush(flushMs).then(
+        () => exit(0),
+        () => exit(0),
+      );
+    });
     setTimeout(() => {
       logger.error({ graceMs }, 'requests still open after the grace period, exiting');
       exit(1);

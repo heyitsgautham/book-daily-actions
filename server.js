@@ -51,5 +51,5 @@ logger.info(
 );
 
 // docker stop sends SIGTERM. Finish in-flight requests, then exit.
-const shutdown = shutdownHandler(server, logger);
+const shutdown = shutdownHandler(server, logger, { reporter: errorReporter });
 for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, shutdown);
