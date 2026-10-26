@@ -59,6 +59,18 @@ test('removing a book empties the shelf', async ({ page }) => {
   await expect(page.locator('#shelf-count')).toHaveText('0 books');
 });
 
+test('a remove the server refuses says so and keeps the book on screen', async ({ page }) => {
+  await upload(page, 'Field Notes');
+  await expect(page.locator('#bd-title')).toHaveText('Field Notes');
+  fs.writeFileSync(SHELF, '[{"id": "half-written",');
+  page.once('dialog', (d) => d.accept());
+  await page.click('#bd-remove');
+  await expect(page.locator('#toast')).toHaveText(
+    'books.json is not a valid JSON array. Fix or move it, then retry.',
+  );
+  await expect(page.locator('#book-detail')).toBeVisible();
+});
+
 test('a file that is not a PDF is refused with the server message', async ({ page }) => {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'dailypage-txt-')), 'notes.pdf');
   fs.writeFileSync(file, 'just text');

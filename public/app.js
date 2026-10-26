@@ -236,7 +236,12 @@ function renderBookDetail(id) {
   $$('.action-card .try-btn').forEach((b) => b.addEventListener('click', onTryClick));
   $('#bd-remove').addEventListener('click', async () => {
     if (!confirm(`Remove "${book.title}" from your shelf?`)) return;
-    await fetch(`/api/books/${book.id}`, { method: 'DELETE' });
+    try {
+      await api(`/api/books/${book.id}`, { method: 'DELETE' });
+    } catch (err) {
+      toast(err.message, 'err');
+      return;
+    }
     state.selectedBookId = null;
     $('#book-detail').classList.add('hidden');
     await loadAll();
@@ -323,13 +328,7 @@ function setupUpload() {
     fd.append('author', $('#in-author').value.trim());
 
     try {
-      const book = await fetch('/api/books', { method: 'POST', body: fd }).then((r) => {
-        if (!r.ok)
-          return r.json().then((j) => {
-            throw new Error(j.error || 'Upload failed');
-          });
-        return r.json();
-      });
+      const book = await api('/api/books', { method: 'POST', body: fd });
       toast(`Pulled ${plural(book.actions.length, 'action')} from "${book.title}".`, 'ok');
       $('#in-title').value = '';
       $('#in-author').value = '';
