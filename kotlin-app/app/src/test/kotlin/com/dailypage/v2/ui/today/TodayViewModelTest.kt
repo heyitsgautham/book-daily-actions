@@ -9,6 +9,7 @@ import com.dailypage.v2.data.db.DailyPageDb
 import com.dailypage.v2.data.db.DayLogDao
 import com.dailypage.v2.data.model.PlanItem
 import com.dailypage.v2.data.model.PlanItemStatus
+import com.dailypage.v2.rag.GeminiClient
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -60,6 +61,24 @@ class TodayViewModelTest {
     }
 
     @After fun tearDown() = Dispatchers.resetMain()
+
+    @Test fun a_swap_that_works_clears_the_previous_swap_error() = runTest {
+        coEvery { planRepo.regenItem(item, any()) } returnsMany listOf(
+            GeminiClient.Result.Err(GeminiClient.ErrorCode.NETWORK, "No connection."),
+            GeminiClient.Result.Ok(item.copy(action = "Stretch for five minutes."))
+        )
+        val vm = TodayViewModel(planRepo, settings, db)
+        vm.state.test {
+            expectMostRecentItem()
+            vm.regenerate(item)
+            assertEquals("No connection.", expectMostRecentItem().error)
+            vm.regenerate(item)
+            val state = expectMostRecentItem()
+            assertNull(state.error)
+            assertEquals("Swapped for a fresh one.", state.toast)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 
     @Test fun postponing_shows_a_toast_and_clearing_hides_it() = runTest {
         val vm = TodayViewModel(planRepo, settings, db)

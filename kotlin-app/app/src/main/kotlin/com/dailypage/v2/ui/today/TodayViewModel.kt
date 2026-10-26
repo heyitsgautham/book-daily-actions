@@ -98,6 +98,8 @@ class TodayViewModel(private val planRepo: PlanRepository, private val settings:
     }
 
     fun regenerate(item: PlanItem) = viewModelScope.launch {
+        // A swap that works must not leave the last failure on screen.
+        _error.value = null
         _generating.value = true
         val r = planRepo.regenItem(item, _transcript.value)
         _generating.value = false
