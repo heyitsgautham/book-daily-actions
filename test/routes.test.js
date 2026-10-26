@@ -192,7 +192,7 @@ describe('POST /api/books', () => {
     expect(store.load()).toEqual([]);
   });
 
-  it('returns 500 with the parser message when parsing throws', async () => {
+  it('returns a generic 500 when the parser fails unexpectedly', async () => {
     const { app } = setup({
       parsePdf: async () => {
         throw new Error('bad XRef entry');
@@ -202,7 +202,7 @@ describe('POST /api/books', () => {
       .post('/api/books')
       .attach('pdf', Buffer.from('%PDF-1.4 truncated'), 'broken.pdf');
     expect(res.status).toBe(500);
-    expect(res.body).toEqual({ error: 'bad XRef entry', requestId: expect.any(String) });
+    expect(res.body).toEqual({ error: 'Failed to process PDF', requestId: expect.any(String) });
   });
 
   it('deletes the temporary upload whether parsing succeeds or fails', async () => {

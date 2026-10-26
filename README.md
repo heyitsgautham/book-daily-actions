@@ -119,7 +119,7 @@ A 500 body also includes `requestId`, so a user can quote it when reporting a fa
 | GET | `/api/today` | Today's pick, rotating by day of year, or `null` on an empty shelf |
 | GET | `/api/stats` | Counts of books, actions, tried actions, sessions and active days |
 
-`POST /api/books` answers 400 for a missing file or a title over 300 characters, 413 for a PDF over 50 MB, 415 for a file without a `%PDF-` header, and 422 when the text has no usable sentences.
+`POST /api/books` answers 400 for a missing file or a title over 300 characters, 413 for a PDF over 50 MB, 415 for a file without a `%PDF-` header, and 422 for a damaged or password-protected PDF or one whose text has no usable sentences.
 
 ## Architecture
 

@@ -18,7 +18,7 @@ import {
   triedBodySchema,
   uploadFieldsSchema,
 } from './validation.js';
-import { parsePdfBuffer } from './pdf.js';
+import { PdfReadError, parsePdfBuffer } from './pdf.js';
 
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
@@ -113,8 +113,12 @@ export function createApp({
         return res.status(err.status).json({ error: err.message });
       }
       if (err instanceof ShelfReadError) return next(err);
+      if (err instanceof PdfReadError) {
+        req.log.warn({ err, file: req.file.originalname }, 'unreadable PDF');
+        return res.status(err.status).json({ error: err.message });
+      }
       req.log.error({ err, file: req.file.originalname }, 'PDF processing failed');
-      res.status(500).json({ error: err.message || 'Failed to process PDF', requestId: req.id });
+      res.status(500).json({ error: 'Failed to process PDF', requestId: req.id });
     } finally {
       // The upload is only needed while parsing, whatever the outcome.
       fs.rm(req.file.path, { force: true }, () => {});

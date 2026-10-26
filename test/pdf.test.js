@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
-import { parsePdfBuffer } from '../src/pdf.js';
+import { PdfReadError, parsePdfBuffer } from '../src/pdf.js';
 import { makePdf } from './helpers/makePdf.js';
 import { makeTestApp } from './helpers/tmpApp.js';
 
@@ -42,7 +42,17 @@ describe('parsePdfBuffer', () => {
   });
 
   it('rejects bytes that are not a PDF', async () => {
-    await expect(parsePdfBuffer(Buffer.from('plain text, not a pdf'))).rejects.toThrow();
+    await expect(parsePdfBuffer(Buffer.from('plain text, not a pdf'))).rejects.toThrow(
+      PdfReadError,
+    );
+  });
+
+  it('wraps a truncated PDF in PdfReadError and keeps the cause', async () => {
+    const truncated = makePdf(LINES).subarray(0, 300);
+    const err = await parsePdfBuffer(truncated).catch((e) => e);
+    expect(err).toBeInstanceOf(PdfReadError);
+    expect(err.status).toBe(422);
+    expect(err.cause.message).toBe('Invalid PDF structure');
   });
 });
 
@@ -63,5 +73,17 @@ describe('POST /api/books with a real PDF', () => {
       'Schedule one hour of uninterrupted work tomorrow and protect it from meetings.',
       'Walk for 20 minutes after lunch so the afternoon slump has less to grab.',
     ]);
+  });
+
+  it('answers 422 for a damaged PDF and stores nothing', async () => {
+    ctx = makeTestApp();
+    const res = await request(ctx.app)
+      .post('/api/books')
+      .attach('pdf', makePdf(LINES).subarray(0, 300), 'damaged.pdf');
+    expect(res.status).toBe(422);
+    expect(res.body).toEqual({
+      error: 'Could not read this PDF. It may be damaged or password-protected.',
+    });
+    expect(ctx.store.load()).toEqual([]);
   });
 });
