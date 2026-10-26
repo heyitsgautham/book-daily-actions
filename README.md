@@ -130,6 +130,17 @@ A 500 body also includes `requestId`, so a user can quote it when reporting a fa
 
 `POST /api/books` answers 400 for a missing file, a file under a field other than `pdf`, a truncated multipart body or a title over 300 characters, 413 for a PDF over 50 MB, 415 for a file without a `%PDF-` header, and 422 for a damaged or password-protected PDF or one whose text has no usable sentences.
 
+## Observability
+
+| Signal | Where | What it tells you |
+|---|---|---|
+| Health | `GET /healthz` | 503 when the shelf file is missing, unwritable or not valid JSON, used by the Docker health check |
+| Metrics | `GET /metrics` | request rates, latency, upload outcomes and 500s, in Prometheus format |
+| Logs | stdout | one JSON object per line from pino, with `service`, `req.id`, method, URL, status and duration |
+| Request ids | `X-Request-Id` header | ties a response, its log lines and a 500 body's `requestId` together |
+| Crashes | stdout | an uncaught exception or unhandled rejection is logged at `fatal` level before the process exits 1 |
+| Startup | stdout | a bad environment variable or a port already in use is logged with a plain message and exits 1 |
+
 ### Metrics
 
 `GET /metrics` serves these series, each labeled `service="dailypage"`.
