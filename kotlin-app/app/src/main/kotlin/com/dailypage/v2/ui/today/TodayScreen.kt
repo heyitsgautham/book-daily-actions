@@ -242,6 +242,8 @@ private fun PlanCard(
     onRegen: () -> Unit
 ) {
     val done = item.status == PlanItemStatus.DONE
+    val skipped = item.status == PlanItemStatus.SKIPPED
+    val postponed = item.status == PlanItemStatus.POSTPONED
     var quoteExpanded by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier
@@ -260,7 +262,8 @@ private fun PlanCard(
         Spacer(Modifier.height(8.dp))
         Text(
             text = item.action,
-            color = if (done) tokens.inkSoft else tokens.ink,
+            // Any answered card fades, so the pending ones stand out.
+            color = if (done || skipped || postponed) tokens.inkSoft else tokens.ink,
             fontSize = 17.sp,
             fontFamily = FontFamily.Serif,
             textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None,
@@ -290,11 +293,11 @@ private fun PlanCard(
             CircleAction(label = "Done", color = if (done) tokens.moss else tokens.rule, onClick = onDone) {
                 Icon(Icons.Outlined.Check, contentDescription = "Done", tint = if (done) tokens.paper else tokens.ink)
             }
-            CircleAction(label = "Skip", color = tokens.rule, onClick = onSkip) {
-                Icon(Icons.Outlined.Close, contentDescription = "Skip", tint = tokens.ink)
+            CircleAction(label = "Skip", color = if (skipped) tokens.crimson else tokens.rule, onClick = onSkip) {
+                Icon(Icons.Outlined.Close, contentDescription = "Skip", tint = if (skipped) tokens.paper else tokens.ink)
             }
-            CircleAction(label = "Postpone", color = tokens.rule, onClick = onPostpone) {
-                Icon(Icons.Outlined.Schedule, contentDescription = "Postpone", tint = tokens.ink)
+            CircleAction(label = "Postpone", color = if (postponed) tokens.amber else tokens.rule, onClick = onPostpone) {
+                Icon(Icons.Outlined.Schedule, contentDescription = "Postpone", tint = if (postponed) tokens.paper else tokens.ink)
             }
             CircleAction(label = "Regen", color = tokens.rule, onClick = onRegen) {
                 Icon(Icons.Outlined.Refresh, contentDescription = "Regen", tint = tokens.ink)
