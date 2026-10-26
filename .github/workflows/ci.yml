@@ -115,7 +115,7 @@ jobs:
           distribution: temurin
           java-version: 21
       # Also validates the Gradle wrapper jar against Gradle's published checksums.
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
       - name: Lint
         run: ./gradlew :app:ktlintCheck
       - name: Test
@@ -147,7 +147,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
       - run: npm ci
       - name: Build debug APK
         run: npm run build
