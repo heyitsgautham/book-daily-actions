@@ -21,7 +21,7 @@ import java.util.Locale
 class ContinuousSpeech private constructor(
     private val ctx: Context,
     private val recognizer: SpeechRecognizer,
-    private val onDevice: Boolean,
+    private val onDevice: Boolean
 ) {
     interface Callback {
         fun onPartial(text: String)
@@ -31,35 +31,58 @@ class ContinuousSpeech private constructor(
         fun onEndOfSpeech()
     }
 
-    enum class ErrorKind { NETWORK, NO_MATCH, AUDIO, SERVER, TIMEOUT, BUSY, PERMISSION, CLIENT, OTHER;
+    enum class ErrorKind {
+        NETWORK,
+        NO_MATCH,
+        AUDIO,
+        SERVER,
+        TIMEOUT,
+        BUSY,
+        PERMISSION,
+        CLIENT,
+        OTHER;
+
         companion object {
             fun from(code: Int): ErrorKind = when (code) {
                 SpeechRecognizer.ERROR_NETWORK,
                 SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> NETWORK
+
                 SpeechRecognizer.ERROR_NO_MATCH -> NO_MATCH
+
                 SpeechRecognizer.ERROR_AUDIO -> AUDIO
+
                 SpeechRecognizer.ERROR_SERVER -> SERVER
+
                 SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> TIMEOUT
+
                 SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> BUSY
+
                 SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> PERMISSION
+
                 SpeechRecognizer.ERROR_CLIENT -> CLIENT
+
                 else -> OTHER
             }
         }
     }
 
     @Volatile private var stopRequested = false
+
     @Volatile private var aggregatedFinal: String = ""
 
     fun start(cb: Callback) {
         stopRequested = false
         aggregatedFinal = ""
         recognizer.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) { cb.onReady() }
+            override fun onReadyForSpeech(params: Bundle?) {
+                cb.onReady()
+            }
             override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(rmsdB: Float) {}
             override fun onBufferReceived(buffer: ByteArray?) {}
-            override fun onEndOfSpeech() { cb.onEndOfSpeech() }
+            override fun onEndOfSpeech() {
+                cb.onEndOfSpeech()
+            }
             override fun onPartialResults(partial: Bundle?) {
                 val text = partial?.firstResult().orEmpty()
                 if (text.isNotEmpty()) cb.onPartial("$aggregatedFinal $text".trim())
@@ -124,9 +147,9 @@ class ContinuousSpeech private constructor(
         }
 
         fun create(ctx: Context): ContinuousSpeech {
-            val canOnDevice = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                && !isEmulator()
-                && runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(ctx) }.getOrDefault(false)
+            val canOnDevice = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                !isEmulator() &&
+                runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(ctx) }.getOrDefault(false)
             val rec = if (canOnDevice) {
                 SpeechRecognizer.createOnDeviceSpeechRecognizer(ctx)
             } else {
@@ -137,10 +160,8 @@ class ContinuousSpeech private constructor(
 
         // Test-only injection: build a wrapper around an existing recognizer
         // (e.g. one from Robolectric's ShadowSpeechRecognizer).
-        fun forTesting(ctx: Context, recognizer: SpeechRecognizer): ContinuousSpeech =
-            ContinuousSpeech(ctx, recognizer, onDevice = false)
+        fun forTesting(ctx: Context, recognizer: SpeechRecognizer): ContinuousSpeech = ContinuousSpeech(ctx, recognizer, onDevice = false)
     }
 }
 
-private fun Bundle.firstResult(): String =
-    getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+private fun Bundle.firstResult(): String = getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()

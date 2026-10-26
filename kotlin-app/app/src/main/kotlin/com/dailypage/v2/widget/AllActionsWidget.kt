@@ -2,6 +2,7 @@ package com.dailypage.v2.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -20,7 +21,6 @@ import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.appwidget.updateAll
 import androidx.glance.background
-import androidx.glance.unit.ColorProvider
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -39,13 +39,13 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextDecoration
 import androidx.glance.text.TextStyle
-import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.glance.unit.ColorProvider
 import com.dailypage.v2.data.PlanRepository
 import com.dailypage.v2.data.db.DailyPageDb
 import com.dailypage.v2.data.model.PlanItemStatus
+import java.time.LocalDate
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 // Glance-based widget paging through today's actions one at a time.
 // Page index lives in widget Preferences state. Prev/next + tick =
@@ -83,11 +83,7 @@ class AllActionsWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 
 @Composable
-private fun WidgetBody(
-    items: List<com.dailypage.v2.data.model.PlanItem>,
-    pageIdx: Int,
-    today: String,
-) {
+private fun WidgetBody(items: List<com.dailypage.v2.data.model.PlanItem>, pageIdx: Int, today: String) {
     val paper = ComposeColor(0xFFF5EFE3)
     val ink = ComposeColor(0xFF14110E)
     val inkSoft = ComposeColor(0xFF6B6258)
@@ -102,11 +98,11 @@ private fun WidgetBody(
                 .background(ColorProvider(paper))
                 .cornerRadius(16.dp)
                 .padding(18.dp),
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.Center
         ) {
             Text(
                 "Open DailyPage to curate today.",
-                style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp),
+                style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp)
             )
         }
         return
@@ -121,11 +117,11 @@ private fun WidgetBody(
             .fillMaxSize()
             .background(ColorProvider(paper))
             .cornerRadius(16.dp)
-            .padding(18.dp),
+            .padding(18.dp)
     ) {
         Text(
             "TODAY · ${pageIdx + 1} / $total" + if (done) " · DONE" else "",
-            style = TextStyle(color = ColorProvider(amber), fontSize = 10.sp, fontWeight = FontWeight.Bold),
+            style = TextStyle(color = ColorProvider(amber), fontSize = 10.sp, fontWeight = FontWeight.Bold)
         )
         Spacer(GlanceModifier.height(8.dp))
         Text(
@@ -133,14 +129,14 @@ private fun WidgetBody(
             style = TextStyle(
                 color = ColorProvider(if (done) inkSoft else ink),
                 fontSize = 15.sp,
-                textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None,
+                textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None
             ),
-            maxLines = 5,
+            maxLines = 5
         )
         Spacer(GlanceModifier.defaultWeight())
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             ArrowButton("◀", inkSoft) { actionRunCallback<PrevPageAction>() }
             Spacer(GlanceModifier.width(8.dp))
@@ -150,7 +146,7 @@ private fun WidgetBody(
                 done = done,
                 color = if (done) moss else rule,
                 ringColor = if (done) moss else inkSoft,
-                onAction = actionRunCallback<ToggleDoneAction>(actionParametersOf(ItemIdKey to item.id)),
+                onAction = actionRunCallback<ToggleDoneAction>(actionParametersOf(ItemIdKey to item.id))
             )
         }
     }
@@ -162,19 +158,14 @@ private fun ArrowButton(label: String, color: ComposeColor, onAction: () -> andr
         modifier = GlanceModifier
             .size(36.dp)
             .clickable(onAction()),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Text(label, style = TextStyle(color = ColorProvider(color), fontSize = 18.sp))
     }
 }
 
 @Composable
-private fun TickButton(
-    done: Boolean,
-    color: ComposeColor,
-    ringColor: ComposeColor,
-    onAction: androidx.glance.action.Action,
-) {
+private fun TickButton(done: Boolean, color: ComposeColor, ringColor: ComposeColor, onAction: androidx.glance.action.Action) {
     val fill = if (done) color else ComposeColor(0x00000000)
     Box(
         modifier = GlanceModifier
@@ -182,15 +173,15 @@ private fun TickButton(
             .background(ColorProvider(fill))
             .cornerRadius(18.dp)
             .clickable(onAction),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Text(
             if (done) "✓" else "○",
             style = TextStyle(
                 color = ColorProvider(if (done) ComposeColor(0xFFF5EFE3) else ringColor),
                 fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-            ),
+                fontWeight = FontWeight.Bold
+            )
         )
     }
 }

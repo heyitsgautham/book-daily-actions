@@ -50,7 +50,7 @@ enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     Today("today", "Today", Icons.Outlined.Home),
     Library("library", "Library", Icons.Outlined.AutoStories),
     Stats("stats", "Stats", Icons.Outlined.BarChart),
-    Profile("profile", "Profile", Icons.Outlined.Person),
+    Profile("profile", "Profile", Icons.Outlined.Person)
 }
 
 @Composable
@@ -64,7 +64,7 @@ fun RootNav(container: AppContainer) {
         NavHost(
             navController = nav,
             startDestination = Tab.Today.route,
-            modifier = Modifier.fillMaxSize().padding(bottom = 80.dp),
+            modifier = Modifier.fillMaxSize().padding(bottom = 80.dp)
         ) {
             composable(Tab.Today.route) {
                 val vm = remember { TodayViewModel(container.planRepo, container.settings, container.db) }
@@ -98,7 +98,7 @@ fun RootNav(container: AppContainer) {
                     restoreState = true
                 }
             },
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.align(Alignment.BottomCenter)
         )
     }
 }
@@ -108,7 +108,7 @@ private fun TabBar(
     current: String?,
     tokens: com.dailypage.v2.ui.theme.DailyPageTokens,
     onSelect: (Tab) -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     Row(
         modifier = modifier
@@ -118,7 +118,7 @@ private fun TabBar(
             .background(tokens.paper2)
             .padding(vertical = 8.dp, horizontal = 8.dp)
             .testTag("tab-bar"),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Tab.values().forEach { tab ->
             val selected = current == tab.route
@@ -129,20 +129,20 @@ private fun TabBar(
                     .clip(RoundedCornerShape(20.dp))
                     .clickable { onSelect(tab) }
                     .padding(vertical = 8.dp)
-                    .testTag("tab-${tab.route}"),
+                    .testTag("tab-${tab.route}")
             ) {
                 Icon(
                     imageVector = tab.icon,
                     contentDescription = tab.label,
                     tint = if (selected) tokens.amber else tokens.inkSoft,
-                    modifier = Modifier.height(22.dp),
+                    modifier = Modifier.height(22.dp)
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = tab.label,
                     fontSize = 10.sp,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (selected) tokens.amber else tokens.inkSoft,
+                    color = if (selected) tokens.amber else tokens.inkSoft
                 )
             }
         }

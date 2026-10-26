@@ -41,7 +41,7 @@ fun LibraryScreen(state: LibraryUiState, vm: LibraryViewModel) {
             .background(tokens.paper)
             .padding(horizontal = 20.dp)
             .padding(top = 56.dp, bottom = 24.dp)
-            .testTag("library-root"),
+            .testTag("library-root")
     ) {
         Column {
             Text("LIBRARY", color = tokens.amber, fontSize = 11.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
@@ -50,7 +50,7 @@ fun LibraryScreen(state: LibraryUiState, vm: LibraryViewModel) {
                 text = libraryHeadline(state.books.size),
                 color = tokens.ink,
                 fontSize = 22.sp,
-                fontFamily = FontFamily.Serif,
+                fontFamily = FontFamily.Serif
             )
             Spacer(Modifier.height(20.dp))
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -68,7 +68,7 @@ fun LibraryScreen(state: LibraryUiState, vm: LibraryViewModel) {
                             author = seed.author,
                             chunkCount = seed.chunkCount,
                             tokens = tokens,
-                            onClick = { vm.loadSeed(seed.slug) },
+                            onClick = { vm.loadSeed(seed.slug) }
                         )
                     }
                 }
@@ -78,11 +78,7 @@ fun LibraryScreen(state: LibraryUiState, vm: LibraryViewModel) {
 }
 
 @Composable
-private fun BookRow(
-    book: Book,
-    tokens: com.dailypage.v2.ui.theme.DailyPageTokens,
-    onRemove: () -> Unit,
-) {
+private fun BookRow(book: Book, tokens: com.dailypage.v2.ui.theme.DailyPageTokens, onRemove: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -90,14 +86,14 @@ private fun BookRow(
             .background(tokens.paper2)
             .padding(14.dp)
             .testTag("book-row-${book.id}"),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(book.title, color = tokens.ink, fontSize = 16.sp, fontFamily = FontFamily.Serif)
             Text(
                 text = "${book.author} · ${book.chunkCount} passages",
                 color = tokens.inkSoft,
-                fontSize = 12.sp,
+                fontSize = 12.sp
             )
         }
         IconButton(onClick = onRemove, modifier = Modifier.testTag("remove-${book.id}")) {
@@ -112,7 +108,7 @@ private fun SeedRow(
     author: String,
     chunkCount: Int,
     tokens: com.dailypage.v2.ui.theme.DailyPageTokens,
-    onClick: () -> Unit,
+    onClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -122,7 +118,7 @@ private fun SeedRow(
             .clickable { onClick() }
             .padding(14.dp)
             .testTag("seed-row-$title"),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(title, color = tokens.ink, fontSize = 16.sp, fontFamily = FontFamily.Serif)

@@ -13,12 +13,12 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import java.time.LocalDate
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.time.LocalDate
 
 // Drives PlanRepository.generate the way TodayViewModel does, over fake DAOs,
 // to check which items a new day's plan starts with.
@@ -32,20 +32,19 @@ class PlanRepositoryTest {
     private val generator = mockk<PlanGenerator>()
     private val saved = slot<List<PlanItem>>()
 
-    private fun item(id: String, date: String, status: PlanItemStatus, carried: Boolean = false, postpones: Int = 0) =
-        PlanItem(
-            id = id,
-            planDate = date,
-            orderIndex = 0,
-            action = "Do $id.",
-            bookId = "b1",
-            page = 1,
-            chunkId = "c-$id",
-            sourceQuote = "",
-            status = status,
-            carried = carried,
-            postponeCount = postpones,
-        )
+    private fun item(id: String, date: String, status: PlanItemStatus, carried: Boolean = false, postpones: Int = 0) = PlanItem(
+        id = id,
+        planDate = date,
+        orderIndex = 0,
+        action = "Do $id.",
+        bookId = "b1",
+        page = 1,
+        chunkId = "c-$id",
+        sourceQuote = "",
+        status = status,
+        carried = carried,
+        postponeCount = postpones
+    )
 
     @Before fun setUp() {
         every { db.planDao() } returns planDao
@@ -60,7 +59,7 @@ class PlanRepositoryTest {
         coEvery { planDao.itemsForDateOnce("2026-03-10") } returns emptyList()
         coEvery { planDao.itemsForDateOnce("2026-03-09") } returns listOf(
             item("put-off", "2026-03-09", PlanItemStatus.POSTPONED, postpones = 1),
-            item("finished", "2026-03-09", PlanItemStatus.DONE),
+            item("finished", "2026-03-09", PlanItemStatus.DONE)
         )
 
         val r = repo().generate(transcript = "", actionsPerDay = 1)
@@ -78,7 +77,7 @@ class PlanRepositoryTest {
     @Test fun regenerating_keeps_todays_carried_items_and_drops_todays_postponements() = runTest {
         coEvery { planDao.itemsForDateOnce("2026-03-10") } returns listOf(
             item("carried", "2026-03-10", PlanItemStatus.DONE, carried = true, postpones = 1),
-            item("fresh-but-postponed", "2026-03-10", PlanItemStatus.POSTPONED, postpones = 1),
+            item("fresh-but-postponed", "2026-03-10", PlanItemStatus.POSTPONED, postpones = 1)
         )
 
         repo().generate(transcript = "", actionsPerDay = 1)
@@ -92,7 +91,7 @@ class PlanRepositoryTest {
     @Test fun rollup_logs_the_day_before_the_injected_clock() = runTest {
         coEvery { planDao.itemsForDateOnce("2026-03-09") } returns listOf(
             item("a", "2026-03-09", PlanItemStatus.DONE),
-            item("b", "2026-03-09", PlanItemStatus.POSTPONED, postpones = 1),
+            item("b", "2026-03-09", PlanItemStatus.POSTPONED, postpones = 1)
         )
         repo().rollupYesterday()
         coVerify {

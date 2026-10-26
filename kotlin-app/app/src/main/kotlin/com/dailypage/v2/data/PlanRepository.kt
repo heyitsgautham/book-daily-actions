@@ -8,13 +8,13 @@ import com.dailypage.v2.data.model.Routine
 import com.dailypage.v2.domain.CarryOver
 import com.dailypage.v2.rag.GeminiClient
 import com.dailypage.v2.rag.PlanGenerator
-import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
+import kotlinx.coroutines.flow.Flow
 
 class PlanRepository(
     private val db: DailyPageDb,
     private val generator: PlanGenerator,
-    private val clock: () -> LocalDate = { LocalDate.now() },
+    private val clock: () -> LocalDate = { LocalDate.now() }
 ) {
     fun todayItems(): Flow<List<PlanItem>> = db.planDao().itemsForDate(today())
 
@@ -23,7 +23,7 @@ class PlanRepository(
     suspend fun setStatus(item: PlanItem, status: PlanItemStatus) {
         val updated = item.copy(
             status = status,
-            postponeCount = if (status == PlanItemStatus.POSTPONED) item.postponeCount + 1 else item.postponeCount,
+            postponeCount = if (status == PlanItemStatus.POSTPONED) item.postponeCount + 1 else item.postponeCount
         )
         db.planDao().updateItem(updated)
     }
@@ -35,17 +35,13 @@ class PlanRepository(
             date = yesterday,
             done = items.count { it.status == PlanItemStatus.DONE },
             skipped = items.count { it.status == PlanItemStatus.SKIPPED },
-            postponed = items.count { it.status == PlanItemStatus.POSTPONED },
+            postponed = items.count { it.status == PlanItemStatus.POSTPONED }
         )
         db.dayLogDao().upsert(log)
     }
 
     /** Generate today's plan via the LLM, persisting it on success. */
-    suspend fun generate(
-        transcript: String,
-        actionsPerDay: Int,
-        scopeBookIds: List<String>? = null,
-    ): GeminiClient.Result<List<PlanItem>> {
+    suspend fun generate(transcript: String, actionsPerDay: Int, scopeBookIds: List<String>? = null): GeminiClient.Result<List<PlanItem>> {
         val date = today()
         // A first plan for the day picks up what was postponed yesterday. A
         // regenerated plan keeps the carried items it already has, with any
@@ -68,7 +64,7 @@ class PlanRepository(
         if (bookIds.isEmpty()) {
             return GeminiClient.Result.Err(
                 GeminiClient.ErrorCode.EMPTY,
-                "Add a book first — onboarding seeds, or import a PDF.",
+                "Add a book first — onboarding seeds, or import a PDF."
             )
         }
         val chunks = db.chunkDao().byBooks(bookIds)
@@ -80,6 +76,7 @@ class PlanRepository(
                 db.routineDao().upsert(Routine(date, transcript))
                 GeminiClient.Result.Ok(merged)
             }
+
             is GeminiClient.Result.Err -> r
         }
     }
@@ -99,6 +96,7 @@ class PlanRepository(
                 db.planDao().updateItem(replaced)
                 GeminiClient.Result.Ok(replaced)
             }
+
             is GeminiClient.Result.Err -> r
         }
     }

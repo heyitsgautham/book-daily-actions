@@ -15,7 +15,7 @@ import com.dailypage.v2.data.model.Routine
 @Database(
     entities = [Book::class, Chunk::class, PlanEntity::class, PlanItem::class, Routine::class, DayLog::class],
     version = 1,
-    exportSchema = false,
+    exportSchema = false
 )
 @TypeConverters(Converters::class)
 abstract class DailyPageDb : RoomDatabase() {
@@ -26,13 +26,13 @@ abstract class DailyPageDb : RoomDatabase() {
     abstract fun dayLogDao(): DayLogDao
 
     companion object {
-        @Volatile private var INSTANCE: DailyPageDb? = null
+        @Volatile private var instance: DailyPageDb? = null
 
-        fun get(ctx: Context): DailyPageDb = INSTANCE ?: synchronized(this) {
-            INSTANCE ?: Room.databaseBuilder(ctx.applicationContext, DailyPageDb::class.java, "dailypage.db")
+        fun get(ctx: Context): DailyPageDb = instance ?: synchronized(this) {
+            instance ?: Room.databaseBuilder(ctx.applicationContext, DailyPageDb::class.java, "dailypage.db")
                 .fallbackToDestructiveMigration()
                 .build()
-                .also { INSTANCE = it }
+                .also { instance = it }
         }
     }
 }

@@ -32,7 +32,7 @@ fun StatsScreen(state: StatsUiState) {
             .background(tokens.paper)
             .padding(horizontal = 20.dp)
             .padding(top = 56.dp, bottom = 24.dp)
-            .testTag("stats-root"),
+            .testTag("stats-root")
     ) {
         Column {
             Text("STATS", color = tokens.amber, fontSize = 11.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
@@ -53,17 +53,12 @@ fun StatsScreen(state: StatsUiState) {
 }
 
 @Composable
-private fun StatCard(
-    label: String,
-    value: String,
-    tokens: com.dailypage.v2.ui.theme.DailyPageTokens,
-    modifier: Modifier = Modifier,
-) {
+private fun StatCard(label: String, value: String, tokens: com.dailypage.v2.ui.theme.DailyPageTokens, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
             .background(tokens.paper2)
-            .padding(16.dp),
+            .padding(16.dp)
     ) {
         Text(label, color = tokens.inkSoft, fontSize = 10.sp, letterSpacing = 1.5.sp)
         Spacer(Modifier.height(8.dp))

@@ -25,8 +25,8 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -46,7 +46,7 @@ fun ProfileScreen(state: ProfileUiState, vm: ProfileViewModel) {
             .background(tokens.paper)
             .padding(horizontal = 20.dp)
             .padding(top = 56.dp, bottom = 24.dp)
-            .testTag("profile-root"),
+            .testTag("profile-root")
     ) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             Text("PROFILE", color = tokens.amber, fontSize = 11.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
@@ -64,15 +64,15 @@ fun ProfileScreen(state: ProfileUiState, vm: ProfileViewModel) {
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = tokens.amber,
                         unfocusedBorderColor = tokens.rule,
-                        cursorColor = tokens.amber,
+                        cursorColor = tokens.amber
                     ),
-                    textStyle = TextStyle(color = tokens.ink, fontSize = 14.sp),
+                    textStyle = TextStyle(color = tokens.ink, fontSize = 14.sp)
                 )
                 Spacer(Modifier.height(8.dp))
                 Button(
                     onClick = vm::saveApiKey,
                     colors = ButtonDefaults.buttonColors(containerColor = tokens.amber, contentColor = tokens.paper),
-                    modifier = Modifier.testTag("save-api-key"),
+                    modifier = Modifier.testTag("save-api-key")
                 ) { Text("Save") }
                 state.message?.let {
                     Spacer(Modifier.height(8.dp))
@@ -91,7 +91,7 @@ fun ProfileScreen(state: ProfileUiState, vm: ProfileViewModel) {
                         Text(
                             "Effective tomorrow.",
                             color = tokens.inkSoft,
-                            fontSize = 12.sp,
+                            fontSize = 12.sp
                         )
                     }
                     Text(
@@ -99,7 +99,7 @@ fun ProfileScreen(state: ProfileUiState, vm: ProfileViewModel) {
                         color = tokens.amber,
                         fontSize = 26.sp,
                         fontFamily = FontFamily.Serif,
-                        modifier = Modifier.testTag("apd-value"),
+                        modifier = Modifier.testTag("apd-value")
                     )
                 }
                 Slider(
@@ -110,9 +110,9 @@ fun ProfileScreen(state: ProfileUiState, vm: ProfileViewModel) {
                     colors = SliderDefaults.colors(
                         thumbColor = tokens.amber,
                         activeTrackColor = tokens.amber,
-                        inactiveTrackColor = tokens.rule,
+                        inactiveTrackColor = tokens.rule
                     ),
-                    modifier = Modifier.testTag("apd-slider"),
+                    modifier = Modifier.testTag("apd-slider")
                 )
             }
 
@@ -130,7 +130,7 @@ fun ProfileScreen(state: ProfileUiState, vm: ProfileViewModel) {
                         checked = state.settings.notifyEnabled,
                         onCheckedChange = { vm.setNotify(it, state.settings.notifyTime, ctx) },
                         colors = SwitchDefaults.colors(checkedTrackColor = tokens.moss),
-                        modifier = Modifier.testTag("notify-toggle"),
+                        modifier = Modifier.testTag("notify-toggle")
                     )
                 }
             }
@@ -149,7 +149,7 @@ fun ProfileScreen(state: ProfileUiState, vm: ProfileViewModel) {
                         checked = state.settings.sfxEnabled,
                         onCheckedChange = vm::toggleSfx,
                         colors = SwitchDefaults.colors(checkedTrackColor = tokens.moss),
-                        modifier = Modifier.testTag("sfx-toggle"),
+                        modifier = Modifier.testTag("sfx-toggle")
                     )
                 }
                 Spacer(Modifier.height(12.dp))
@@ -172,7 +172,7 @@ private fun Card(tokens: com.dailypage.v2.ui.theme.DailyPageTokens, content: @Co
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(tokens.paper2)
-            .padding(16.dp),
+            .padding(16.dp)
     ) { content() }
 }
 
@@ -182,12 +182,7 @@ private fun Eyebrow(label: String, tokens: com.dailypage.v2.ui.theme.DailyPageTo
 }
 
 @Composable
-private fun ThemeChip(
-    label: String,
-    selected: Boolean,
-    tokens: com.dailypage.v2.ui.theme.DailyPageTokens,
-    onClick: () -> Unit,
-) {
+private fun ThemeChip(label: String, selected: Boolean, tokens: com.dailypage.v2.ui.theme.DailyPageTokens, onClick: () -> Unit) {
     Text(
         text = label,
         color = if (selected) tokens.paper else tokens.ink,
@@ -197,6 +192,6 @@ private fun ThemeChip(
             .background(if (selected) tokens.amber else tokens.paper3)
             .clickable { onClick() }
             .padding(horizontal = 14.dp, vertical = 8.dp)
-            .testTag("theme-$label"),
+            .testTag("theme-$label")
     )
 }

@@ -15,13 +15,13 @@ object StatsSummary {
             date = today,
             done = todayItems.count { it.status == PlanItemStatus.DONE },
             skipped = todayItems.count { it.status == PlanItemStatus.SKIPPED },
-            postponed = todayItems.count { it.status == PlanItemStatus.POSTPONED },
+            postponed = todayItems.count { it.status == PlanItemStatus.POSTPONED }
         )
         return Totals(
             done = days.sumOf { it.done },
             skipped = days.sumOf { it.skipped },
             postponed = days.sumOf { it.postponed },
-            activeDays = days.count { it.done > 0 },
+            activeDays = days.count { it.done > 0 }
         )
     }
 }

@@ -11,6 +11,7 @@ import com.dailypage.v2.data.model.PlanItem
 import com.dailypage.v2.data.model.PlanItemStatus
 import com.dailypage.v2.domain.Streak
 import com.dailypage.v2.rag.GeminiClient
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,7 +21,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 data class TodayUiState(
     val items: List<PlanItem> = emptyList(),
@@ -32,14 +32,11 @@ data class TodayUiState(
     val error: String? = null,
     val toast: String? = null,
     val hasIndexedBooks: Boolean = false,
-    val actionsPerDay: Int = 5,
+    val actionsPerDay: Int = 5
 )
 
-class TodayViewModel(
-    private val planRepo: PlanRepository,
-    private val settings: SettingsRepository,
-    private val db: DailyPageDb,
-) : ViewModel() {
+class TodayViewModel(private val planRepo: PlanRepository, private val settings: SettingsRepository, private val db: DailyPageDb) :
+    ViewModel() {
 
     private val _generating = MutableStateFlow(false)
     private val _error = MutableStateFlow<String?>(null)
@@ -51,7 +48,7 @@ class TodayViewModel(
         settings.settings,
         db.bookDao().all(),
         _generating,
-        _error,
+        _error
     ) { items, set, books, gen, err ->
         val logs = db.dayLogDao().all()
         val streak = Streak.compute(LocalDate.now(), logs, items)
@@ -65,7 +62,7 @@ class TodayViewModel(
             error = err,
             toast = _toast.value,
             hasIndexedBooks = books.any { it.indexed },
-            actionsPerDay = set.actionsPerDay,
+            actionsPerDay = set.actionsPerDay
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUiState())
 
@@ -104,6 +101,10 @@ class TodayViewModel(
         }
     }
 
-    fun clearToast() { _toast.value = null }
-    fun clearError() { _error.value = null }
+    fun clearToast() {
+        _toast.value = null
+    }
+    fun clearError() {
+        _error.value = null
+    }
 }

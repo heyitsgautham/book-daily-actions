@@ -11,12 +11,9 @@ import java.util.UUID
 object CarryOver {
     const val MAX_POSTPONES = 2
 
-    fun fromYesterday(
-        yesterday: List<PlanItem>,
-        today: String,
-        newId: () -> String = { UUID.randomUUID().toString() },
-    ): List<PlanItem> = yesterday
-        .filter { it.status == PlanItemStatus.POSTPONED && it.postponeCount <= MAX_POSTPONES }
-        // A fresh id keeps yesterday's row, and so yesterday's day log, intact.
-        .map { it.copy(id = newId(), planDate = today, status = PlanItemStatus.PENDING, carried = true) }
+    fun fromYesterday(yesterday: List<PlanItem>, today: String, newId: () -> String = { UUID.randomUUID().toString() }): List<PlanItem> =
+        yesterday
+            .filter { it.status == PlanItemStatus.POSTPONED && it.postponeCount <= MAX_POSTPONES }
+            // A fresh id keeps yesterday's row, and so yesterday's day log, intact.
+            .map { it.copy(id = newId(), planDate = today, status = PlanItemStatus.PENDING, carried = true) }
 }

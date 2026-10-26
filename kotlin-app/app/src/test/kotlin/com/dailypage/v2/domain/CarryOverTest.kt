@@ -18,7 +18,7 @@ class CarryOverTest {
         chunkId = "c-$id",
         sourceQuote = "",
         status = status,
-        postponeCount = postponeCount,
+        postponeCount = postponeCount
     )
 
     private fun ids(): () -> String {
@@ -42,7 +42,7 @@ class CarryOverTest {
         val yesterday = listOf(
             item("done", PlanItemStatus.DONE),
             item("skipped", PlanItemStatus.SKIPPED),
-            item("pending", PlanItemStatus.PENDING),
+            item("pending", PlanItemStatus.PENDING)
         )
         assertEquals(emptyList<PlanItem>(), CarryOver.fromYesterday(yesterday, "2026-03-10", ids()))
     }
@@ -50,7 +50,7 @@ class CarryOverTest {
     @Test fun an_item_put_off_more_than_twice_drops_out() {
         val yesterday = listOf(
             item("second", PlanItemStatus.POSTPONED, CarryOver.MAX_POSTPONES),
-            item("third", PlanItemStatus.POSTPONED, CarryOver.MAX_POSTPONES + 1),
+            item("third", PlanItemStatus.POSTPONED, CarryOver.MAX_POSTPONES + 1)
         )
         val out = CarryOver.fromYesterday(yesterday, "2026-03-10", ids())
         assertEquals(listOf("c-second"), out.map { it.chunkId })

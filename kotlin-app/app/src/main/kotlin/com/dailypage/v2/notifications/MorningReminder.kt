@@ -29,7 +29,7 @@ object MorningReminder {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "Morning page", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = "Daily reminder to dictate your routine."
-            },
+            }
         )
     }
 
@@ -63,7 +63,10 @@ object MorningReminder {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
         val content = PendingIntent.getActivity(
-            ctx, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT or pendingIntentFlags(),
+            ctx,
+            0,
+            launch,
+            PendingIntent.FLAG_UPDATE_CURRENT or pendingIntentFlags()
         )
         val notif = NotificationCompat.Builder(ctx, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_morning_notification)
@@ -81,8 +84,7 @@ object MorningReminder {
         return PendingIntent.getBroadcast(ctx, REQUEST_CODE, intent, flags)
     }
 
-    private fun pendingIntentFlags(): Int =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
+    private fun pendingIntentFlags(): Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
 
     fun parseTime(hhmm: String): Pair<Int, Int> {
         val parts = hhmm.split(":")

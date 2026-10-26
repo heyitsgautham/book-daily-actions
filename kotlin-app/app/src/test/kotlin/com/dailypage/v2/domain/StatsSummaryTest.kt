@@ -17,12 +17,12 @@ class StatsSummaryTest {
         page = 1,
         chunkId = "c",
         sourceQuote = "",
-        status = status,
+        status = status
     )
 
     private val pastLogs = listOf(
         DayLog("2026-03-08", done = 2, skipped = 1, postponed = 0),
-        DayLog("2026-03-09", done = 0, skipped = 2, postponed = 1),
+        DayLog("2026-03-09", done = 0, skipped = 2, postponed = 1)
     )
 
     @Test fun todays_progress_counts_before_it_is_rolled_up() {

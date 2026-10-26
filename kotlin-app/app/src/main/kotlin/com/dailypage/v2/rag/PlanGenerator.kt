@@ -3,6 +3,9 @@ package com.dailypage.v2.rag
 import com.dailypage.v2.data.model.Chunk
 import com.dailypage.v2.data.model.PlanItem
 import com.dailypage.v2.data.model.PlanItemStatus
+import java.util.UUID
+import kotlin.math.ceil
+import kotlin.math.max
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -10,18 +13,12 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.util.UUID
-import kotlin.math.ceil
-import kotlin.math.max
 
 // Port of public-mobile/src/services/rag.js. HyDE expansion → embed →
 // per-book top-K retrieval round-robin → LLM action generation with
 // one action per pre-picked source chunk.
 
-class PlanGenerator(
-    private val gemini: GeminiClient,
-    private val boilerplateGuard: (String) -> Boolean = ::isBoilerplate,
-) {
+class PlanGenerator(private val gemini: GeminiClient, private val boilerplateGuard: (String) -> Boolean = ::isBoilerplate) {
     private val minScore = 0.55f
     private val k = 14
 
@@ -31,7 +28,7 @@ class PlanGenerator(
         chunks: List<Chunk>,
         bookIds: List<String>,
         count: Int,
-        excludeChunkIds: Set<String> = emptySet(),
+        excludeChunkIds: Set<String> = emptySet()
     ): GeminiClient.Result<List<PlanItem>> {
         val trimmedTranscript = transcript.ifBlank {
             "Mix it up — surprise me with a varied set of practical actions."
@@ -100,19 +97,37 @@ class PlanGenerator(
 
         val schema = buildJsonObject {
             put("type", JsonPrimitive("object"))
-            put("properties", buildJsonObject {
-                put("items", buildJsonObject {
-                    put("type", JsonPrimitive("array"))
-                    put("items", buildJsonObject {
-                        put("type", JsonPrimitive("object"))
-                        put("properties", buildJsonObject {
-                            put("action", buildJsonObject { put("type", JsonPrimitive("string")) })
-                            put("source_id", buildJsonObject { put("type", JsonPrimitive("integer")) })
-                        })
-                        put("required", buildJsonArray { add(JsonPrimitive("action")); add(JsonPrimitive("source_id")) })
-                    })
-                })
-            })
+            put(
+                "properties",
+                buildJsonObject {
+                    put(
+                        "items",
+                        buildJsonObject {
+                            put("type", JsonPrimitive("array"))
+                            put(
+                                "items",
+                                buildJsonObject {
+                                    put("type", JsonPrimitive("object"))
+                                    put(
+                                        "properties",
+                                        buildJsonObject {
+                                            put("action", buildJsonObject { put("type", JsonPrimitive("string")) })
+                                            put("source_id", buildJsonObject { put("type", JsonPrimitive("integer")) })
+                                        }
+                                    )
+                                    put(
+                                        "required",
+                                        buildJsonArray {
+                                            add(JsonPrimitive("action"))
+                                            add(JsonPrimitive("source_id"))
+                                        }
+                                    )
+                                }
+                            )
+                        }
+                    )
+                }
+            )
             put("required", buildJsonArray { add(JsonPrimitive("items")) })
         }
 
@@ -130,12 +145,7 @@ class PlanGenerator(
         return GeminiClient.Result.Ok(alignToSources(date, resp, sources, count))
     }
 
-    private fun alignToSources(
-        date: String,
-        resp: JsonObject,
-        sources: List<Pair<Int, Chunk>>,
-        count: Int,
-    ): List<PlanItem> {
+    private fun alignToSources(date: String, resp: JsonObject, sources: List<Pair<Int, Chunk>>, count: Int): List<PlanItem> {
         val llmItems = resp["items"]?.jsonArray ?: return emptyList()
         return sources.take(count).mapIndexed { i, (_, chunk) ->
             val action = llmItems.getOrNull(i)?.jsonObject?.get("action")?.jsonPrimitive?.content?.trim() ?: ""
@@ -148,14 +158,13 @@ class PlanGenerator(
                 page = chunk.page,
                 chunkId = chunk.id,
                 sourceQuote = chunk.text.take(300),
-                status = PlanItemStatus.PENDING,
+                status = PlanItemStatus.PENDING
             )
         }
     }
 
     companion object {
-        fun hyde(question: String) =
-            """Please write a passage to answer the question
+        fun hyde(question: String) = """Please write a passage to answer the question
 Try to include as many key details as possible.
 
 
@@ -164,8 +173,7 @@ $question
 
 Passage:"""
 
-        fun systemRules(n: Int) =
-            """You turn book passages into $n specific actions the user can do TODAY.
+        fun systemRules(n: Int) = """You turn book passages into $n specific actions the user can do TODAY.
 Rules:
 - Output EXACTLY $n items in the same order as the Required source_ids.
 - For each Required source_id, write ONE action sentence inspired by that passage.
@@ -185,10 +193,9 @@ Rules:
         private val GARBLED = Regex("[^a-z0-9\\s.,;:'\"\\-?!()\\[\\]]{4,}", RegexOption.IGNORE_CASE)
         private val BOILERPLATE = Regex(
             "project gutenberg|etext|public domain|table of contents|copyright \\d{4}|all rights reserved|isbn|library of congress",
-            RegexOption.IGNORE_CASE,
+            RegexOption.IGNORE_CASE
         )
 
-        fun isBoilerplate(text: String): Boolean =
-            BOILERPLATE.containsMatchIn(text) || GARBLED.containsMatchIn(text)
+        fun isBoilerplate(text: String): Boolean = BOILERPLATE.containsMatchIn(text) || GARBLED.containsMatchIn(text)
     }
 }

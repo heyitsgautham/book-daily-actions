@@ -60,7 +60,7 @@ fun TodayScreen(state: TodayUiState, vm: TodayViewModel) {
         VoiceSheet(
             onDismiss = { voiceOpen = false },
             onSubmit = { vm.submitTranscript(it) },
-            actionsPerDay = state.actionsPerDay,
+            actionsPerDay = state.actionsPerDay
         )
     }
     Box(
@@ -69,7 +69,7 @@ fun TodayScreen(state: TodayUiState, vm: TodayViewModel) {
             .background(tokens.paper)
             .padding(horizontal = 20.dp)
             .padding(top = 56.dp, bottom = 24.dp)
-            .testTag("today-root"),
+            .testTag("today-root")
     ) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -79,7 +79,7 @@ fun TodayScreen(state: TodayUiState, vm: TodayViewModel) {
                     fontSize = 11.sp,
                     letterSpacing = 2.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.testTag("eyebrow"),
+                    modifier = Modifier.testTag("eyebrow")
                 )
                 Spacer(Modifier.weight(1f))
                 if (state.streak > 0) {
@@ -87,7 +87,7 @@ fun TodayScreen(state: TodayUiState, vm: TodayViewModel) {
                         text = if (state.graceUsed) "${state.streak}d · grace" else "${state.streak}d",
                         color = tokens.inkSoft,
                         fontSize = 11.sp,
-                        modifier = Modifier.testTag("streak-chip"),
+                        modifier = Modifier.testTag("streak-chip")
                     )
                 }
             }
@@ -101,23 +101,26 @@ fun TodayScreen(state: TodayUiState, vm: TodayViewModel) {
                 color = tokens.ink,
                 fontSize = 26.sp,
                 fontFamily = FontFamily.Serif,
-                modifier = Modifier.testTag("title"),
+                modifier = Modifier.testTag("title")
             )
 
             Spacer(Modifier.height(20.dp))
 
             when {
                 state.generating -> CenteredSpinner(tokens.ink)
+
                 state.items.isEmpty() && !state.hasIndexedBooks -> EmptyState(
                     hint = "Onboarding seeds haven't loaded yet, or you haven't added a book.",
-                    tokens = tokens,
+                    tokens = tokens
                 )
+
                 state.items.isEmpty() -> RoutineForm(
                     onSubmit = vm::submitTranscript,
                     onOpenVoice = { voiceOpen = true },
                     tokens = tokens,
-                    actionsPerDay = state.actionsPerDay,
+                    actionsPerDay = state.actionsPerDay
                 )
+
                 else -> state.items.forEach { item ->
                     PlanCard(
                         item = item,
@@ -126,7 +129,7 @@ fun TodayScreen(state: TodayUiState, vm: TodayViewModel) {
                         onDone = { vm.markStatus(item, PlanItemStatus.DONE) },
                         onSkip = { vm.markStatus(item, PlanItemStatus.SKIPPED) },
                         onPostpone = { vm.markStatus(item, PlanItemStatus.POSTPONED) },
-                        onRegen = { vm.regenerate(item) },
+                        onRegen = { vm.regenerate(item) }
                     )
                     Spacer(Modifier.height(14.dp))
                 }
@@ -138,7 +141,7 @@ fun TodayScreen(state: TodayUiState, vm: TodayViewModel) {
                     text = it,
                     color = tokens.crimson,
                     fontSize = 13.sp,
-                    modifier = Modifier.testTag("error-banner"),
+                    modifier = Modifier.testTag("error-banner")
                 )
             }
         }
@@ -164,7 +167,7 @@ private fun RoutineForm(
     onSubmit: (String) -> Unit,
     onOpenVoice: () -> Unit,
     tokens: com.dailypage.v2.ui.theme.DailyPageTokens,
-    actionsPerDay: Int,
+    actionsPerDay: Int
 ) {
     var transcript by remember { mutableStateOf("") }
     Column {
@@ -172,7 +175,7 @@ private fun RoutineForm(
             text = "Type a sentence or two about today. " +
                 "We'll pull $actionsPerDay actions from your books.",
             color = tokens.inkSoft,
-            fontSize = 14.sp,
+            fontSize = 14.sp
         )
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
@@ -183,28 +186,28 @@ private fun RoutineForm(
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = tokens.amber,
                 unfocusedBorderColor = tokens.rule,
-                cursorColor = tokens.amber,
+                cursorColor = tokens.amber
             ),
-            textStyle = TextStyle(color = tokens.ink, fontSize = 15.sp),
+            textStyle = TextStyle(color = tokens.ink, fontSize = 15.sp)
         )
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = { onSubmit(transcript) },
                 colors = ButtonDefaults.buttonColors(containerColor = tokens.amber, contentColor = tokens.paper),
-                modifier = Modifier.testTag("submit-routine"),
+                modifier = Modifier.testTag("submit-routine")
             ) { Text("Curate my $actionsPerDay actions") }
             Button(
                 onClick = onOpenVoice,
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = tokens.amber),
-                modifier = Modifier.testTag("open-voice"),
+                modifier = Modifier.testTag("open-voice")
             ) { Text("🎤 Speak") }
         }
         Spacer(Modifier.height(8.dp))
         Button(
             onClick = { onSubmit("") },
             colors = ButtonDefaults.outlinedButtonColors(contentColor = tokens.ink),
-            modifier = Modifier.testTag("surprise-me"),
+            modifier = Modifier.testTag("surprise-me")
         ) {
             Text("Surprise me instead")
         }
@@ -219,7 +222,7 @@ private fun PlanCard(
     onDone: () -> Unit,
     onSkip: () -> Unit,
     onPostpone: () -> Unit,
-    onRegen: () -> Unit,
+    onRegen: () -> Unit
 ) {
     val done = item.status == PlanItemStatus.DONE
     var quoteExpanded by remember { mutableStateOf(false) }
@@ -229,13 +232,13 @@ private fun PlanCard(
             .clip(RoundedCornerShape(16.dp))
             .background(tokens.paper2)
             .padding(18.dp)
-            .testTag("plan-card-${item.orderIndex}"),
+            .testTag("plan-card-${item.orderIndex}")
     ) {
         Text(
             text = "${book?.title ?: "Unknown"} · p.${item.page}",
             color = tokens.inkSoft,
             fontSize = 11.sp,
-            letterSpacing = 1.sp,
+            letterSpacing = 1.sp
         )
         Spacer(Modifier.height(8.dp))
         Text(
@@ -244,22 +247,25 @@ private fun PlanCard(
             fontSize = 17.sp,
             fontFamily = FontFamily.Serif,
             textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None,
-            modifier = Modifier.testTag("plan-action-${item.orderIndex}"),
+            modifier = Modifier.testTag("plan-action-${item.orderIndex}")
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            text = if (quoteExpanded) item.sourceQuote
-            else item.sourceQuote.take(80) + if (item.sourceQuote.length > 80) "…" else "",
+            text = if (quoteExpanded) {
+                item.sourceQuote
+            } else {
+                item.sourceQuote.take(80) + if (item.sourceQuote.length > 80) "…" else ""
+            },
             color = tokens.inkSoft,
             fontSize = 12.sp,
             modifier = Modifier
                 .clickable { quoteExpanded = !quoteExpanded }
-                .testTag("plan-quote-${item.orderIndex}"),
+                .testTag("plan-quote-${item.orderIndex}")
         )
         Spacer(Modifier.height(12.dp))
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             CircleAction(label = "Done", color = if (done) tokens.moss else tokens.rule, onClick = onDone) {
                 Icon(Icons.Outlined.Check, contentDescription = "Done", tint = if (done) tokens.paper else tokens.ink)
@@ -278,18 +284,13 @@ private fun PlanCard(
 }
 
 @Composable
-private fun CircleAction(
-    label: String,
-    color: androidx.compose.ui.graphics.Color,
-    onClick: () -> Unit,
-    content: @Composable () -> Unit,
-) {
+private fun CircleAction(label: String, color: androidx.compose.ui.graphics.Color, onClick: () -> Unit, content: @Composable () -> Unit) {
     IconButton(
         onClick = onClick,
         modifier = Modifier
             .size(40.dp)
             .clip(CircleShape)
             .background(color)
-            .testTag("action-$label"),
+            .testTag("action-$label")
     ) { content() }
 }

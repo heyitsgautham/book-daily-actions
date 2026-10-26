@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
                         .fillMaxSize()
                         .background(tokens.paper)
                         .windowInsetsPadding(WindowInsets.safeDrawing)
-                        .testTag("root"),
+                        .testTag("root")
                 ) {
                     RootNav(container)
                 }

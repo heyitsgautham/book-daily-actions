@@ -24,5 +24,7 @@ class AppContainer(ctx: Context) {
     val planGenerator = PlanGenerator(gemini)
     val planRepo = PlanRepository(db, planGenerator)
 
-    fun setApiKey(key: String) { apiKey.value = key }
+    fun setApiKey(key: String) {
+        apiKey.value = key
+    }
 }

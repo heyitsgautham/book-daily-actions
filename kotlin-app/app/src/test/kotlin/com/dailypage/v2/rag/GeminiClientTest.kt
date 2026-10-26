@@ -2,17 +2,17 @@ package com.dailypage.v2.rag
 
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.headersOf
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteReadChannel
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlinx.serialization.json.buildJsonObject
 
 class GeminiClientTest {
 
@@ -20,7 +20,7 @@ class GeminiClientTest {
         respond(
             content = ByteReadChannel(body),
             status = HttpStatusCode.OK,
-            headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+            headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
         )
     }
 
@@ -68,7 +68,7 @@ class GeminiClientTest {
     @Test fun generate_json_unwraps_response_text() = runTest {
         val body = """{"candidates":[{"content":{"parts":[{"text":"{\"items\":[{\"action\":\"do it\",\"source_id\":1}]}"}]}}]}"""
         val client = GeminiClient(apiKey = { "AIzaSyValid000000000000000000000000000" }, engine = mockOk(body))
-        val r = client.generateJson("p", buildJsonObject {  })
+        val r = client.generateJson("p", buildJsonObject { })
         assertTrue(r is GeminiClient.Result.Ok)
         val obj: JsonObject = (r as GeminiClient.Result.Ok).value
         assertTrue(obj.containsKey("items"))

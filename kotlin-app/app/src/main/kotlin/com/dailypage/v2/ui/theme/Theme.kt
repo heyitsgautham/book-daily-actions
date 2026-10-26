@@ -22,7 +22,7 @@ data class DailyPageTokens(
     val amberSoft: androidx.compose.ui.graphics.Color,
     val moss: androidx.compose.ui.graphics.Color,
     val crimson: androidx.compose.ui.graphics.Color,
-    val rule: androidx.compose.ui.graphics.Color,
+    val rule: androidx.compose.ui.graphics.Color
 )
 
 val LocalDailyPageTokens = staticCompositionLocalOf<DailyPageTokens> {
@@ -30,10 +30,7 @@ val LocalDailyPageTokens = staticCompositionLocalOf<DailyPageTokens> {
 }
 
 @Composable
-fun DailyPageTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit,
-) {
+fun DailyPageTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val tokens = if (darkTheme) {
         DailyPageTokens(
             paper = DailyPagePalette.PaperDark,
@@ -45,7 +42,7 @@ fun DailyPageTheme(
             amberSoft = DailyPagePalette.Amber,
             moss = DailyPagePalette.Moss,
             crimson = DailyPagePalette.Crimson,
-            rule = DailyPagePalette.RuleDark,
+            rule = DailyPagePalette.RuleDark
         )
     } else {
         DailyPageTokens(
@@ -58,7 +55,7 @@ fun DailyPageTheme(
             amberSoft = DailyPagePalette.AmberSoft,
             moss = DailyPagePalette.Moss,
             crimson = DailyPagePalette.Crimson,
-            rule = DailyPagePalette.Rule,
+            rule = DailyPagePalette.Rule
         )
     }
 
@@ -70,7 +67,7 @@ fun DailyPageTheme(
             onBackground = tokens.ink,
             surface = tokens.paper2,
             onSurface = tokens.ink,
-            error = tokens.crimson,
+            error = tokens.crimson
         )
     } else {
         lightColorScheme(
@@ -80,7 +77,7 @@ fun DailyPageTheme(
             onBackground = tokens.ink,
             surface = tokens.paper2,
             onSurface = tokens.ink,
-            error = tokens.crimson,
+            error = tokens.crimson
         )
     }
 

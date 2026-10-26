@@ -7,10 +7,10 @@ import androidx.compose.ui.graphics.Color
 
 object DailyPagePalette {
     // Paper tones — base surfaces
-    val Paper = Color(0xFFF5EFE3)        // cream main bg
-    val Paper2 = Color(0xFFEDE5D6)       // softer card bg
-    val Paper3 = Color(0xFFE3DAC8)       // muted divider tint
-    val PaperDark = Color(0xFF14110E)    // dark mode bg
+    val Paper = Color(0xFFF5EFE3) // cream main bg
+    val Paper2 = Color(0xFFEDE5D6) // softer card bg
+    val Paper3 = Color(0xFFE3DAC8) // muted divider tint
+    val PaperDark = Color(0xFF14110E) // dark mode bg
     val Paper2Dark = Color(0xFF1F1B16)
     val Paper3Dark = Color(0xFF2B2620)
 
@@ -21,10 +21,10 @@ object DailyPagePalette {
     val InkSoftDark = Color(0xFFB8AE9E)
 
     // Accents
-    val Amber = Color(0xFFC8551E)        // burnt sienna — emphasis
-    val AmberSoft = Color(0xFFE08A4A)    // softer amber
-    val Moss = Color(0xFF5B6A3A)         // done / success
-    val Crimson = Color(0xFFA8401C)      // errors
+    val Amber = Color(0xFFC8551E) // burnt sienna — emphasis
+    val AmberSoft = Color(0xFFE08A4A) // softer amber
+    val Moss = Color(0xFF5B6A3A) // done / success
+    val Crimson = Color(0xFFA8401C) // errors
 
     // Rule line
     val Rule = Color(0x1A14110E)

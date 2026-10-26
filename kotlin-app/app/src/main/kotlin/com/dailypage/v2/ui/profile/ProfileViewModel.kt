@@ -1,8 +1,8 @@
 package com.dailypage.v2.ui.profile
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import android.content.Context
 import com.dailypage.v2.AppContainer
 import com.dailypage.v2.data.Settings
 import com.dailypage.v2.data.SettingsRepository
@@ -19,13 +19,10 @@ data class ProfileUiState(
     val settings: Settings = Settings(),
     val apiKeyDraft: String = "",
     val apiKeyValid: Boolean = false,
-    val message: String? = null,
+    val message: String? = null
 )
 
-class ProfileViewModel(
-    private val settings: SettingsRepository,
-    private val container: AppContainer,
-) : ViewModel() {
+class ProfileViewModel(private val settings: SettingsRepository, private val container: AppContainer) : ViewModel() {
 
     private val _draft = MutableStateFlow("")
     private val _message = MutableStateFlow<String?>(null)
@@ -33,7 +30,7 @@ class ProfileViewModel(
     val state: StateFlow<ProfileUiState> = combine(
         settings.settings,
         _draft,
-        _message,
+        _message
     ) { s, draft, msg ->
         // Push the stored API key into AppContainer so Gemini calls see it.
         container.setApiKey(s.apiKey)
@@ -41,11 +38,13 @@ class ProfileViewModel(
             settings = s,
             apiKeyDraft = draft.ifEmpty { s.apiKey },
             apiKeyValid = SettingsRepository.isValidApiKey(draft.ifEmpty { s.apiKey }),
-            message = msg,
+            message = msg
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProfileUiState())
 
-    fun editApiKey(s: String) { _draft.value = s }
+    fun editApiKey(s: String) {
+        _draft.value = s
+    }
 
     fun saveApiKey() = viewModelScope.launch {
         val key = _draft.value.trim()
@@ -70,5 +69,7 @@ class ProfileViewModel(
             .putBoolean("enabled", enabled).putString("time", time).apply()
         if (enabled) MorningReminder.schedule(ctx, time) else MorningReminder.cancel(ctx)
     }
-    fun clearMessage() { _message.value = null }
+    fun clearMessage() {
+        _message.value = null
+    }
 }

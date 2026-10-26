@@ -6,6 +6,7 @@ import com.dailypage.v2.data.db.DailyPageDb
 import com.dailypage.v2.data.model.Book
 import com.dailypage.v2.data.model.Chunk
 import com.dailypage.v2.rag.Embeddings
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -13,7 +14,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.util.UUID
 
 // Reads assets/seeds/manifest.json + individual book seed JSONs into Room.
 // Idempotent — books with the same seed_slug are skipped on subsequent runs.
@@ -29,7 +29,7 @@ class SeedLoader(private val ctx: Context, private val db: DailyPageDb) {
         val pages: Int,
         val chunkCount: Int,
         val coverPath: String,
-        val seedPath: String,
+        val seedPath: String
     )
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -71,7 +71,7 @@ class SeedLoader(private val ctx: Context, private val db: DailyPageDb) {
             coverUrl = coverUri,
             indexed = true,
             seedSlug = entry.slug,
-            chunkCount = chunkArr.size,
+            chunkCount = chunkArr.size
         )
         val chunks = chunkArr.mapIndexed { i, el ->
             val obj = el.jsonObject
@@ -86,7 +86,7 @@ class SeedLoader(private val ctx: Context, private val db: DailyPageDb) {
                 bookId = bookId,
                 text = text,
                 page = page,
-                embedding = vecBytes,
+                embedding = vecBytes
             )
         }
         db.bookDao().upsert(book)
@@ -105,7 +105,7 @@ class SeedLoader(private val ctx: Context, private val db: DailyPageDb) {
                 pages = o["pages"]!!.jsonPrimitive.content.toInt(),
                 chunkCount = o["chunkCount"]!!.jsonPrimitive.content.toInt(),
                 coverPath = o["coverPath"]!!.jsonPrimitive.content,
-                seedPath = o["seedPath"]!!.jsonPrimitive.content,
+                seedPath = o["seedPath"]!!.jsonPrimitive.content
             )
         }
     }

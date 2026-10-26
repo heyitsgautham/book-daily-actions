@@ -18,18 +18,24 @@ private val Context.settingsStore by preferencesDataStore(name = "settings")
 
 object SettingsKeys {
     val ApiKey = stringPreferencesKey("gemini_api_key")
-    val Theme = stringPreferencesKey("theme")                   // system | light | dark
+    val Theme = stringPreferencesKey("theme") // system | light | dark
     val SfxEnabled = booleanPreferencesKey("sfx_enabled")
     val ActionsPerDay = intPreferencesKey("actions_per_day")
     val NotifyEnabled = booleanPreferencesKey("notify_enabled")
-    val NotifyTime = stringPreferencesKey("notify_time")        // "HH:mm"
+    val NotifyTime = stringPreferencesKey("notify_time") // "HH:mm"
     val Onboarded = booleanPreferencesKey("onboarded")
 }
 
-enum class ThemeMode { SYSTEM, LIGHT, DARK;
+enum class ThemeMode {
+    SYSTEM,
+    LIGHT,
+    DARK;
+
     companion object {
         fun from(s: String?): ThemeMode = when (s?.lowercase()) {
-            "light" -> LIGHT; "dark" -> DARK; else -> SYSTEM
+            "light" -> LIGHT
+            "dark" -> DARK
+            else -> SYSTEM
         }
     }
 }
@@ -41,7 +47,7 @@ data class Settings(
     val actionsPerDay: Int = 5,
     val notifyEnabled: Boolean = false,
     val notifyTime: String = "07:00",
-    val onboarded: Boolean = false,
+    val onboarded: Boolean = false
 )
 
 class SettingsRepository(private val ctx: Context) {
@@ -84,5 +90,5 @@ private fun Preferences.toSettings(): Settings = Settings(
     actionsPerDay = this[SettingsKeys.ActionsPerDay] ?: 5,
     notifyEnabled = this[SettingsKeys.NotifyEnabled] ?: false,
     notifyTime = this[SettingsKeys.NotifyTime] ?: "07:00",
-    onboarded = this[SettingsKeys.Onboarded] ?: false,
+    onboarded = this[SettingsKeys.Onboarded] ?: false
 )

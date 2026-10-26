@@ -49,11 +49,7 @@ import com.dailypage.v2.ui.theme.LocalDailyPageTokens
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun VoiceSheet(
-    onDismiss: () -> Unit,
-    onSubmit: (String) -> Unit,
-    actionsPerDay: Int,
-) {
+fun VoiceSheet(onDismiss: () -> Unit, onSubmit: (String) -> Unit, actionsPerDay: Int) {
     val tokens = LocalDailyPageTokens.current
     val ctx = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -62,8 +58,10 @@ fun VoiceSheet(
     var listening by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Tap to start") }
     var permissionGranted by remember {
-        mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO)
-            == PackageManager.PERMISSION_GRANTED)
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO)
+                == PackageManager.PERMISSION_GRANTED
+        )
     }
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         permissionGranted = it
@@ -79,7 +77,7 @@ fun VoiceSheet(
         },
         sheetState = sheetState,
         containerColor = tokens.paper,
-        modifier = Modifier.testTag("voice-sheet"),
+        modifier = Modifier.testTag("voice-sheet")
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text("MORNING · ROUTINE", color = tokens.amber, fontSize = 10.sp, letterSpacing = 2.sp)
@@ -103,12 +101,18 @@ fun VoiceSheet(
                             listening = true
                             status = "Listening…"
                             speech.start(object : ContinuousSpeech.Callback {
-                                override fun onPartial(text: String) { transcript = text }
-                                override fun onFinal(text: String) { transcript = text }
+                                override fun onPartial(text: String) {
+                                    transcript = text
+                                }
+                                override fun onFinal(text: String) {
+                                    transcript = text
+                                }
                                 override fun onError(code: Int) {
                                     status = "Speech error (${ContinuousSpeech.ErrorKind.from(code)})"
                                 }
-                                override fun onReady() { status = "Listening…" }
+                                override fun onReady() {
+                                    status = "Listening…"
+                                }
                                 override fun onEndOfSpeech() {}
                             })
                         }
@@ -117,12 +121,12 @@ fun VoiceSheet(
                         .size(72.dp)
                         .clip(CircleShape)
                         .background(if (listening) tokens.crimson else tokens.amber)
-                        .testTag("voice-mic"),
+                        .testTag("voice-mic")
                 ) {
                     Icon(
                         if (listening) Icons.Outlined.MicOff else Icons.Outlined.Mic,
                         contentDescription = if (listening) "Stop" else "Start",
-                        tint = tokens.paper,
+                        tint = tokens.paper
                     )
                 }
             }
@@ -131,7 +135,7 @@ fun VoiceSheet(
                 status,
                 color = tokens.inkSoft,
                 fontSize = 12.sp,
-                modifier = Modifier.fillMaxWidth().testTag("voice-status"),
+                modifier = Modifier.fillMaxWidth().testTag("voice-status")
             )
             Spacer(Modifier.height(16.dp))
             OutlinedTextField(
@@ -143,9 +147,9 @@ fun VoiceSheet(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = tokens.amber,
                     unfocusedBorderColor = tokens.rule,
-                    cursorColor = tokens.amber,
+                    cursorColor = tokens.amber
                 ),
-                textStyle = TextStyle(color = tokens.ink, fontSize = 14.sp),
+                textStyle = TextStyle(color = tokens.ink, fontSize = 14.sp)
             )
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -156,18 +160,18 @@ fun VoiceSheet(
                         onDismiss()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = tokens.amber, contentColor = tokens.paper),
-                    modifier = Modifier.weight(1f).testTag("voice-go"),
+                    modifier = Modifier.weight(1f).testTag("voice-go")
                 ) { Text("Curate my $actionsPerDay actions") }
             }
             Spacer(Modifier.height(8.dp))
             Button(
                 onClick = {
                     speech.stop()
-                    onSubmit("")  // empty → "Surprise me" path in PlanGenerator
+                    onSubmit("") // empty → "Surprise me" path in PlanGenerator
                     onDismiss()
                 },
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = tokens.ink),
-                modifier = Modifier.fillMaxWidth().testTag("voice-surprise"),
+                modifier = Modifier.fillMaxWidth().testTag("voice-surprise")
             ) { Text("Surprise me instead") }
         }
     }

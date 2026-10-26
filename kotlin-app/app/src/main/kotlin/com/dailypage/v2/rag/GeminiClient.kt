@@ -27,9 +27,12 @@ import kotlinx.serialization.json.jsonPrimitive
 class GeminiClient(
     private val apiKey: () -> String,
     engine: HttpClientEngine = OkHttp.create(),
-    private val baseUrl: String = "https://generativelanguage.googleapis.com",
+    private val baseUrl: String = "https://generativelanguage.googleapis.com"
 ) {
-    private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        explicitNulls = false
+    }
 
     private val http: HttpClient = HttpClient(engine) {
         install(ContentNegotiation) { json(json) }
@@ -54,7 +57,7 @@ class GeminiClient(
         val req = EmbedRequest(
             model = "models/$EMBED_MODEL",
             content = ContentBlock(parts = listOf(Part(text = text))),
-            taskType = taskType,
+            taskType = taskType
         )
         return runCatching {
             val resp = http.post("$baseUrl/v1beta/models/$EMBED_MODEL:embedContent?key=$key") {
@@ -82,7 +85,7 @@ class GeminiClient(
         if (key.isEmpty()) return Result.Err(ErrorCode.MISSING_KEY, "Add a Gemini API key in Profile.")
         val req = GenerateRequest(
             contents = listOf(ContentBlock(parts = listOf(Part(text = prompt)))),
-            generationConfig = GenerationConfig(temperature = temperature, maxOutputTokens = maxTokens),
+            generationConfig = GenerationConfig(temperature = temperature, maxOutputTokens = maxTokens)
         )
         return runCatching {
             val resp = http.post("$baseUrl/v1beta/models/$GEN_MODEL:generateContent?key=$key") {
@@ -96,12 +99,7 @@ class GeminiClient(
     }
 
     /** Returns the model's response as a JSON tree (already parsed). */
-    suspend fun generateJson(
-        prompt: String,
-        schema: JsonElement,
-        temperature: Double = 0.7,
-        maxTokens: Int = 1200,
-    ): Result<JsonObject> {
+    suspend fun generateJson(prompt: String, schema: JsonElement, temperature: Double = 0.7, maxTokens: Int = 1200): Result<JsonObject> {
         val key = apiKey().trim()
         if (key.isEmpty()) return Result.Err(ErrorCode.MISSING_KEY, "Add a Gemini API key in Profile.")
         val req = GenerateRequest(
@@ -110,8 +108,8 @@ class GeminiClient(
                 temperature = temperature,
                 maxOutputTokens = maxTokens,
                 responseMimeType = "application/json",
-                responseSchema = schema,
-            ),
+                responseSchema = schema
+            )
         )
         return runCatching {
             val resp = http.post("$baseUrl/v1beta/models/$GEN_MODEL:generateContent?key=$key") {
@@ -127,9 +125,12 @@ class GeminiClient(
 
     private fun mapHttpError(status: HttpStatusCode): Result<Nothing>? = when {
         status.value in 200..299 -> null
+
         status == HttpStatusCode.TooManyRequests -> Result.Err(ErrorCode.RATE_LIMIT, "Rate limit hit.")
+
         status == HttpStatusCode.Forbidden || status == HttpStatusCode.Unauthorized ->
             Result.Err(ErrorCode.INVALID_KEY, "API key rejected.")
+
         else -> Result.Err(ErrorCode.UNKNOWN, "HTTP ${status.value}")
     }
 
@@ -145,24 +146,17 @@ class GeminiClient(
 // --- Wire types
 
 @Serializable
-private data class EmbedRequest(
-    val model: String,
-    val content: ContentBlock,
-    @SerialName("taskType") val taskType: String,
-)
+private data class EmbedRequest(val model: String, val content: ContentBlock, @SerialName("taskType") val taskType: String)
 
 @Serializable
-private data class GenerateRequest(
-    val contents: List<ContentBlock>,
-    val generationConfig: GenerationConfig? = null,
-)
+private data class GenerateRequest(val contents: List<ContentBlock>, val generationConfig: GenerationConfig? = null)
 
 @Serializable
 private data class GenerationConfig(
     val temperature: Double? = null,
     val maxOutputTokens: Int? = null,
     val responseMimeType: String? = null,
-    val responseSchema: JsonElement? = null,
+    val responseSchema: JsonElement? = null
 )
 
 @Serializable

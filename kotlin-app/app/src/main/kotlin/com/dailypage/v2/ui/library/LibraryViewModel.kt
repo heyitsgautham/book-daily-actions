@@ -16,13 +16,10 @@ data class LibraryUiState(
     val books: List<Book> = emptyList(),
     val availableSeeds: List<SeedLoader.SeedManifestEntry> = emptyList(),
     val loading: Boolean = false,
-    val message: String? = null,
+    val message: String? = null
 )
 
-class LibraryViewModel(
-    private val db: DailyPageDb,
-    private val seedLoader: SeedLoader,
-) : ViewModel() {
+class LibraryViewModel(private val db: DailyPageDb, private val seedLoader: SeedLoader) : ViewModel() {
 
     private val _loading = MutableStateFlow(false)
     private val _message = MutableStateFlow<String?>(null)
@@ -36,14 +33,14 @@ class LibraryViewModel(
         db.bookDao().all(),
         _loading,
         _message,
-        _availableSeeds,
+        _availableSeeds
     ) { books, loading, msg, seeds ->
         val owned = books.mapNotNull { it.seedSlug }.toSet()
         LibraryUiState(
             books = books,
             availableSeeds = seeds.filterNot { owned.contains(it.slug) },
             loading = loading,
-            message = msg,
+            message = msg
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
 
@@ -59,5 +56,7 @@ class LibraryViewModel(
         _message.value = "Removed ${book.title}."
     }
 
-    fun clearMessage() { _message.value = null }
+    fun clearMessage() {
+        _message.value = null
+    }
 }
