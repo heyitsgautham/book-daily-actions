@@ -42,6 +42,9 @@ test("marking today's action tried updates the card and the counters", async ({ 
   await expect(page.locator('#today-try')).toHaveText('Mark as tried');
   await page.click('#today-try');
   await expect(page.locator('#today-try')).toHaveText('✓ Tried today');
+  // The confirmation shows where the user is, not down by the upload form.
+  await expect(page.locator('#toast')).toHaveText('Logged. Show up tomorrow and try the next one.');
+  await expect(page.locator('#toast')).toBeInViewport();
   await expect(page.locator('#stats-pill')).toHaveText('1/3 tried · 1d');
 });
 

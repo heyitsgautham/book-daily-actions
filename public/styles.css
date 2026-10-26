@@ -444,16 +444,22 @@ a { color: inherit; text-decoration: none; }
 }
 .hint { font-size: 12px; margin: 0; }
 
+/* Fixed to the viewport, so a message from Today or a book's page shows
+   where the user is instead of down by the upload form. */
 .toast {
-  margin-top: 16px; padding: 14px 18px; border-radius: var(--radius-sm);
+  position: fixed; left: 50%; bottom: 24px; z-index: 60;
+  transform: translateX(-50%);
+  width: max-content; max-width: calc(100vw - 32px);
+  padding: 14px 18px; border-radius: var(--radius-sm);
   background: var(--ink); color: var(--paper); font-size: 14px;
   display: flex; align-items: center; gap: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
   animation: pop .25s ease;
 }
 .toast[hidden] { display: none !important; }
 .toast.ok { background: var(--moss); }
 .toast.err { background: var(--amber); }
-@keyframes pop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: translate(-50%, 4px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
 /* ---------- footer ---------- */
 .footer {
