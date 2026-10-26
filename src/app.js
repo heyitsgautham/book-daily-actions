@@ -7,6 +7,7 @@ import express from 'express';
 import multer from 'multer';
 import { pinoHttp } from 'pino-http';
 import { computeStats, createBook, pickToday, setTried } from './books.js';
+import { ShelfReadError } from './bookStore.js';
 import { extractActions, guessTitle } from './extract.js';
 import { createLogger } from './logger.js';
 import {
@@ -50,7 +51,7 @@ export function createApp({
   });
 
   // Liveness and readiness in one: the process is up and the shelf file is
-  // readable. Docker's HEALTHCHECK and compose both call this.
+  // writable and parses. Docker's HEALTHCHECK and compose both call this.
   app.get('/healthz', (req, res) => {
     try {
       fs.accessSync(store.file, fs.constants.R_OK | fs.constants.W_OK);
@@ -58,10 +59,16 @@ export function createApp({
       req.log.error({ err }, 'shelf file not accessible');
       return res.status(503).json({ status: 'error', error: 'Shelf file not accessible' });
     }
+    try {
+      store.load();
+    } catch (err) {
+      req.log.error({ err }, 'shelf file unreadable');
+      return res.status(503).json({ status: 'error', error: 'Shelf file is not valid JSON' });
+    }
     res.json({ status: 'ok', uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000) });
   });
 
-  app.post('/api/books', upload.single('pdf'), async (req, res) => {
+  app.post('/api/books', upload.single('pdf'), async (req, res, next) => {
     if (!req.file) return res.status(400).json({ error: 'No PDF uploaded' });
     try {
       const fields = parseOrThrow(uploadFieldsSchema, req.body);
@@ -92,6 +99,7 @@ export function createApp({
       if (err instanceof ValidationError) {
         return res.status(err.status).json({ error: err.message });
       }
+      if (err instanceof ShelfReadError) return next(err);
       req.log.error({ err, file: req.file.originalname }, 'PDF processing failed');
       res.status(500).json({ error: err.message || 'Failed to process PDF' });
     } finally {
@@ -157,6 +165,10 @@ export function createApp({
     }
     if (err.type === 'entity.too.large') {
       return res.status(413).json({ error: 'Request body is too large' });
+    }
+    if (err instanceof ShelfReadError) {
+      req.log.error({ err }, 'shelf file unreadable');
+      return res.status(err.status).json({ error: err.message });
     }
     if (err.status >= 400 && err.status < 500) {
       return res.status(err.status).json({ error: err.message });

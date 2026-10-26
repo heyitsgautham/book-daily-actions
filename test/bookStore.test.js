@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createBookStore } from '../src/bookStore.js';
+import { ShelfReadError, createBookStore } from '../src/bookStore.js';
 
 let dir;
 beforeEach(() => {
@@ -40,9 +40,25 @@ describe('createBookStore', () => {
     expect(fs.readdirSync(dir)).toEqual(['books.json']);
   });
 
-  it('reads a corrupt file as an empty shelf', () => {
+  it('refuses to read a corrupt file as an empty shelf', () => {
     const file = path.join(dir, 'books.json');
-    fs.writeFileSync(file, '{not json');
-    expect(createBookStore(file).load()).toEqual([]);
+    fs.writeFileSync(file, '[{"id": "kept",');
+    const store = createBookStore(file);
+    expect(() => store.load()).toThrow(ShelfReadError);
+    expect(() => store.load()).toThrow('books.json is not a valid JSON array');
+    expect(fs.readFileSync(file, 'utf-8')).toBe('[{"id": "kept",');
+  });
+
+  it('refuses a file that holds JSON but not a list', () => {
+    const file = path.join(dir, 'books.json');
+    fs.writeFileSync(file, '{"books": []}');
+    expect(() => createBookStore(file).load()).toThrow(ShelfReadError);
+  });
+
+  it('reads a shelf file deleted after startup as empty', () => {
+    const file = path.join(dir, 'books.json');
+    const store = createBookStore(file);
+    fs.rmSync(file);
+    expect(store.load()).toEqual([]);
   });
 });

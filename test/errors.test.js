@@ -4,6 +4,7 @@ import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { createLogger } from '../src/logger.js';
+import { makePdf } from './helpers/makePdf.js';
 import { makeTestApp } from './helpers/tmpApp.js';
 
 let ctx;
@@ -35,6 +36,14 @@ describe('GET /healthz', () => {
     const res = await request(ctx.app).get('/healthz');
     expect(res.status).toBe(503);
     expect(res.body).toEqual({ status: 'error', error: 'Shelf file not accessible' });
+  });
+
+  it('returns 503 when the shelf file is not valid JSON', async () => {
+    ctx = makeTestApp();
+    fs.writeFileSync(ctx.store.file, '[{"id": "kept",');
+    const res = await request(ctx.app).get('/healthz');
+    expect(res.status).toBe(503);
+    expect(res.body).toEqual({ status: 'error', error: 'Shelf file is not valid JSON' });
   });
 
   it('is not written to the request log', async () => {
@@ -116,6 +125,35 @@ describe('error responses', () => {
     await request(ctx.app).post('/api/books').attach('pdf', Buffer.from('%PDF-1.4'), 'b.pdf');
     const failure = lines.find((l) => l.msg === 'PDF processing failed');
     expect(failure).toMatchObject({ level: 50, file: 'b.pdf', err: { message: 'bad XRef entry' } });
+  });
+
+  describe('with a corrupt shelf file', () => {
+    const CORRUPT = '[{"id": "kept", "title": "My notes",';
+    const pdf = makePdf([
+      'Walk outside for ten minutes every morning before work.',
+      'Write down three things you want to finish today.',
+    ]);
+
+    it('rejects an upload with 503 and leaves the file untouched', async () => {
+      ctx = makeTestApp();
+      fs.writeFileSync(ctx.store.file, CORRUPT);
+      const res = await request(ctx.app).post('/api/books').attach('pdf', pdf, 'a.pdf');
+      expect(res.status).toBe(503);
+      expect(res.body).toEqual({
+        error: 'books.json is not a valid JSON array. Fix or move it, then retry.',
+      });
+      expect(fs.readFileSync(ctx.store.file, 'utf-8')).toBe(CORRUPT);
+    });
+
+    it('answers reads and deletes with 503 instead of an empty shelf', async () => {
+      const { logger, lines } = captureLogger();
+      ctx = makeTestApp({ logger });
+      fs.writeFileSync(ctx.store.file, CORRUPT);
+      expect((await request(ctx.app).get('/api/books')).status).toBe(503);
+      expect((await request(ctx.app).delete('/api/books/kept')).status).toBe(503);
+      expect(fs.readFileSync(ctx.store.file, 'utf-8')).toBe(CORRUPT);
+      expect(lines.filter((l) => l.msg === 'shelf file unreadable')).toHaveLength(2);
+    });
   });
 
   it('hides internal error details behind a generic 500 and logs them', async () => {
