@@ -92,6 +92,7 @@ The `web` project starts the real server on port 5175 with a throwaway shelf and
 The `mobile` project serves `public-mobile/` on port 5176 at phone size and covers installing the starter book in onboarding, the Stats tab and the Profile settings.
 
 The Kotlin app has its own JVM unit tests and one instrumented test.
+Most unit tests are plain JUnit with MockK and Turbine, and the DataStore settings and the Profile screen run on Robolectric.
 They need the Android SDK.
 CI runs the unit tests with Kover line coverage and builds the debug APK on every push, and the instrumented test needs a device or emulator, so it stays local.
 Kover leaves composables, the theme, Android entry points and Room's generated code out of the measure, since JVM tests cannot run them, and fails the build below the `minBound` in `app/build.gradle.kts`.
