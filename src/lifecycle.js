@@ -1,0 +1,45 @@
+// Starting and stopping the HTTP server, kept out of server.js so tests can
+// drive them with a real socket and a fake process.exit.
+
+/**
+ * Listens on the configured port and resolves once the socket is bound.
+ * A port that is already taken rejects with a message that says so, instead
+ * of crashing on an unhandled 'error' event with a stack trace.
+ *
+ * @param {import('express').Express} app
+ * @param {{ port: number, host?: string }} address
+ * @returns {Promise<import('node:http').Server>}
+ */
+export function listen(app, { port, host }) {
+  return new Promise((resolve, reject) => {
+    // The options form lets an unset host mean every interface.
+    const server = app.listen({ port, host });
+    server.once('listening', () => resolve(server));
+    server.once('error', (/** @type {NodeJS.ErrnoException} */ err) => {
+      if (err.code === 'EADDRINUSE') {
+        reject(new Error(`Port ${port} is already in use. Stop the other server or set PORT.`));
+      } else {
+        reject(err);
+      }
+    });
+  });
+}
+
+/**
+ * Returns a signal handler that stops accepting connections, lets in-flight
+ * requests finish, and exits 0. If they take longer than graceMs it exits 1.
+ *
+ * @param {import('node:http').Server} server
+ * @param {import('pino').Logger} logger
+ * @param {{ exit?: (code: number) => void, graceMs?: number }} [options]
+ */
+export function shutdownHandler(server, logger, { exit = process.exit, graceMs = 10_000 } = {}) {
+  return (/** @type {string} */ signal) => {
+    logger.info({ signal }, 'shutting down');
+    server.close(() => exit(0));
+    setTimeout(() => {
+      logger.error({ graceMs }, 'requests still open after the grace period, exiting');
+      exit(1);
+    }, graceMs).unref();
+  };
+}

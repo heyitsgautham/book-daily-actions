@@ -153,6 +153,7 @@ Put the server behind a TLS proxy before exposing it to the internet.
 server.js              reads config, builds the logger and store, starts listening
 src/
   app.js               createApp(): routes, upload handling, /healthz, JSON error handler
+  lifecycle.js         listen() with a clear message for a taken port, graceful shutdown on SIGTERM
   config.js            zod schema for environment variables
   validation.js        zod schemas for request bodies, PDF signature check
   logger.js            pino logger
