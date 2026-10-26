@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@prometheus-io/client": "0.16.1",
-    "express": "4.22.3",
+    "express": "5.3.0",
     "express-rate-limit": "8.7.1",
     "helmet": "8.3.0",
     "multer": "2.5.0",
@@ -28,7 +28,7 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.64.1",
-    "@types/express": "4.17.25",
+    "@types/express": "5.0.6",
     "@types/multer": "2.3.0",
     "@types/node": "22.20.5",
     "@vitest/coverage-v8": "5.0.5",

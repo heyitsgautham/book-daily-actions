@@ -131,8 +131,11 @@ export function createApp({
     res.json({ status: 'ok', uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000) });
   });
 
+  // Express 5 passes a rejected promise to the JSON error handler. Collect
+  // first, so a failure never leaves the Prometheus content type set on it.
   app.get('/metrics', async (req, res) => {
-    res.set('Content-Type', metrics.registry.contentType).send(await metrics.registry.metrics());
+    const body = await metrics.registry.metrics();
+    res.set('Content-Type', metrics.registry.contentType).send(body);
   });
 
   // Counts every upload attempt once answered, including ones multer rejects

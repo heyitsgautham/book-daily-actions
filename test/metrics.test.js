@@ -28,6 +28,16 @@ describe('GET /metrics', () => {
     expect(res.text).toContain('# TYPE http_request_duration_seconds histogram');
   });
 
+  it('answers a JSON 500 when collecting the metrics fails, instead of hanging', async () => {
+    const metrics = createMetrics();
+    metrics.registry.metrics = () => Promise.reject(new Error('collector broke'));
+    ctx = makeTestApp({ metrics });
+    const res = await request(ctx.app).get('/metrics').timeout(2000);
+    expect(res.status).toBe(500);
+    expect(res.headers['content-type']).toMatch(/^application\/json/);
+    expect(res.body).toEqual({ error: 'Internal server error', requestId: expect.any(String) });
+  });
+
   it('counts requests by route pattern and status, not raw URL', async () => {
     ctx = makeTestApp();
     seedBook(ctx.store);
