@@ -11,7 +11,6 @@ import com.dailypage.v2.data.model.Chunk
 import com.dailypage.v2.data.model.DayLog
 import com.dailypage.v2.data.model.PlanEntity
 import com.dailypage.v2.data.model.PlanItem
-import com.dailypage.v2.data.model.PlanItemStatus
 import com.dailypage.v2.data.model.Routine
 import kotlinx.coroutines.flow.Flow
 
@@ -70,9 +69,6 @@ interface PlanDao {
 
     @Query("SELECT * FROM plan_items WHERE plan_date = :date ORDER BY order_index")
     suspend fun itemsForDateOnce(date: String): List<PlanItem>
-
-    @Query("SELECT * FROM plan_items WHERE plan_date = :date AND status = :status ORDER BY order_index")
-    suspend fun itemsByStatus(date: String, status: PlanItemStatus): List<PlanItem>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertPlan(plan: PlanEntity)
