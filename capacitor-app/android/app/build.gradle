@@ -1,5 +1,13 @@
 apply plugin: 'com.android.application'
 
+// Pins every resolved configuration of :app in app/gradle.lockfile. The
+// Capacitor plugin projects under node_modules are pinned by npm instead.
+// After changing a dependency, run:
+//   ./gradlew :app:dependencies :app:assembleDebug --write-locks
+dependencyLocking {
+    lockAllConfigurations()
+}
+
 android {
     namespace = "com.dailypage.app"
     compileSdk = rootProject.ext.compileSdkVersion

@@ -6,6 +6,14 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Every resolved configuration is pinned in app/gradle.lockfile, so a build
+// fails instead of silently picking up a different transitive version.
+// After changing a dependency, run:
+//   ./gradlew :app:dependencies :app:testDebugUnitTest :app:assembleDebug --write-locks
+dependencyLocking {
+    lockAllConfigurations()
+}
+
 android {
     namespace = "com.dailypage.v2"
     compileSdk = 35

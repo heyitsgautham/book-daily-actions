@@ -41,6 +41,8 @@ A red check blocks the merge.
 
 Both `package.json` files pin exact versions, and `.npmrc` sets `save-exact=true` so `npm install <pkg>` keeps it that way.
 Commit the lockfile in the same commit as the manifest change.
+Both Gradle projects lock their resolved dependencies in `app/gradle.lockfile`.
+After changing `kotlin-app/gradle/libs.versions.toml` or `capacitor-app/android/app/build.gradle`, refresh the lock with the command in the comment at the top of that project's build file and commit it alongside.
 Dependabot opens weekly pull requests for npm, Gradle, GitHub Actions and the Docker base image, grouping minor and patch updates.
 
 ## Tests
