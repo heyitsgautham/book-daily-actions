@@ -82,7 +82,8 @@ Route tests run the real Express app against a temporary folder, and PDF tests b
 Tests under `test/mobile/` import the Android app's browser modules directly and stub `fetch` and `localStorage`.
 
 The Kotlin app has its own JVM unit tests and one instrumented test.
-They need the Android SDK and are not part of CI yet.
+They need the Android SDK.
+CI runs the unit tests and builds the debug APK on every push, and the instrumented test needs a device or emulator, so it stays local.
 
 ```bash
 cd kotlin-app

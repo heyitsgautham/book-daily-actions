@@ -90,3 +90,29 @@ jobs:
       - name: Container logs
         if: always()
         run: docker logs dailypage || true
+
+  kotlin:
+    name: Kotlin app unit tests and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: kotlin-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      # Also validates the Gradle wrapper jar against Gradle's published checksums.
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test
+        run: ./gradlew :app:testDebugUnitTest
+      - name: Build debug APK
+        run: ./gradlew :app:assembleDebug
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kotlin-test-reports
+          path: kotlin-app/app/build/reports/tests/
+          retention-days: 7
