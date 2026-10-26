@@ -18,8 +18,9 @@ The two Android apps embed book passages with Gemini and ask it to write the day
 
 - Node.js 22.12 or newer (CI runs 22 and 24)
 - npm 10 or newer
+- Google Chrome, only for `npm run test:e2e`
 - Docker with Compose v2, only for the container setup
-- Android Studio or the Android SDK, only for the Android apps
+- Android Studio or the Android SDK with JDK 21, only for the Android apps
 
 ## Install
 
@@ -183,8 +184,13 @@ src/
   extract.js           action sentence scoring and title guessing
   books.js             book creation, tried toggling, today's pick, stats
   bookStore.js         JSON file store with atomic writes
+types/                 type declarations for pdf-parse, which ships none
 public/                web client, plain HTML, CSS and JavaScript
 test/                  Vitest suites, helpers build temp apps and in-memory PDFs
+e2e/                   Playwright suites for the web client and the Capacitor app's web code
+public-mobile/         web code of the Capacitor app
+capacitor-app/         Capacitor shell and Gradle project for public-mobile/
+kotlin-app/            native Kotlin app
 ```
 
 `createApp` takes its store, upload folder, PDF parser, clock, logger and metrics as arguments.
