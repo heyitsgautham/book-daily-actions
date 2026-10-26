@@ -24,7 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,6 +32,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -66,6 +66,8 @@ fun RootNav(container: AppContainer) {
     // The window shrinks above the keyboard, so the tab bar would sit on top
     // of it and cover the field being typed in. Typing hides the bar.
     val showTabBar = !WindowInsets.isImeVisible
+    // viewModel {} keeps each tab's view model in its back stack entry, so it
+    // survives a rotation and is cleared when the tab leaves the back stack.
 
     Box(modifier = Modifier.fillMaxSize().background(tokens.paper)) {
         NavHost(
@@ -74,22 +76,22 @@ fun RootNav(container: AppContainer) {
             modifier = Modifier.fillMaxSize().padding(bottom = if (showTabBar) 80.dp else 0.dp)
         ) {
             composable(Tab.Today.route) {
-                val vm = remember { TodayViewModel(container.planRepo, container.settings, container.db) }
+                val vm = viewModel { TodayViewModel(container.planRepo, container.settings, container.db) }
                 val state by vm.state.collectAsState()
                 TodayScreen(state, vm)
             }
             composable(Tab.Library.route) {
-                val vm = remember { LibraryViewModel(container.db, container.seedLoader) }
+                val vm = viewModel { LibraryViewModel(container.db, container.seedLoader) }
                 val state by vm.state.collectAsState()
                 LibraryScreen(state, vm)
             }
             composable(Tab.Stats.route) {
-                val vm = remember { StatsViewModel(container.db) }
+                val vm = viewModel { StatsViewModel(container.db) }
                 val state by vm.state.collectAsState()
                 StatsScreen(state)
             }
             composable(Tab.Profile.route) {
-                val vm = remember { ProfileViewModel(container.settings, container) }
+                val vm = viewModel { ProfileViewModel(container.settings, container) }
                 val state by vm.state.collectAsState()
                 ProfileScreen(state, vm)
             }

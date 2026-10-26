@@ -40,6 +40,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -186,7 +187,8 @@ private fun RoutineForm(
     tokens: com.dailypage.v2.ui.theme.DailyPageTokens,
     actionsPerDay: Int
 ) {
-    var transcript by remember { mutableStateOf("") }
+    // Saveable, so a rotation does not throw away what the user typed.
+    var transcript by rememberSaveable { mutableStateOf("") }
     Column {
         Text(
             text = "Type a sentence or two about today. " +
