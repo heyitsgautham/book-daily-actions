@@ -4,11 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -53,18 +56,22 @@ enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     Profile("profile", "Profile", Icons.Outlined.Person)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RootNav(container: AppContainer) {
     val nav = rememberNavController()
     val tokens = LocalDailyPageTokens.current
     val entry by nav.currentBackStackEntryAsState()
     val currentRoute = entry?.destination?.route
+    // The window shrinks above the keyboard, so the tab bar would sit on top
+    // of it and cover the field being typed in. Typing hides the bar.
+    val showTabBar = !WindowInsets.isImeVisible
 
     Box(modifier = Modifier.fillMaxSize().background(tokens.paper)) {
         NavHost(
             navController = nav,
             startDestination = Tab.Today.route,
-            modifier = Modifier.fillMaxSize().padding(bottom = 80.dp)
+            modifier = Modifier.fillMaxSize().padding(bottom = if (showTabBar) 80.dp else 0.dp)
         ) {
             composable(Tab.Today.route) {
                 val vm = remember { TodayViewModel(container.planRepo, container.settings, container.db) }
@@ -88,18 +95,20 @@ fun RootNav(container: AppContainer) {
             }
         }
 
-        TabBar(
-            current = currentRoute,
-            tokens = tokens,
-            onSelect = { tab ->
-                nav.navigate(tab.route) {
-                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-            },
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
+        if (showTabBar) {
+            TabBar(
+                current = currentRoute,
+                tokens = tokens,
+                onSelect = { tab ->
+                    nav.navigate(tab.route) {
+                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
     }
 }
 
