@@ -70,7 +70,8 @@ async function loadAll() {
     state.today = today;
     state.stats = stats;
   } catch (e) {
-    console.error(e);
+    // Without this the page drew an empty shelf as if no books existed.
+    toast(e.message, 'err');
   }
   renderAll();
 }

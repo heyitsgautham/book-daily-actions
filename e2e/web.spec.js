@@ -82,3 +82,13 @@ test('a file that is not a PDF is refused with the server message', async ({ pag
   await expect(page.locator('#toast')).toHaveText('File is not a PDF');
   await expect(page.locator('#shelf-count')).toHaveText('0 books');
 });
+
+test('opening the app with a damaged shelf says why the shelf is empty', async ({ page }) => {
+  fs.writeFileSync(SHELF, '[{"id": "half-written",');
+  await page.reload();
+  await expect(page.locator('#toast')).toHaveText(
+    'books.json is not a valid JSON array. Fix or move it, then retry.',
+  );
+  await expect(page.locator('#toast')).toHaveClass(/err/);
+  await expect(page.locator('#toast')).toBeInViewport();
+});
