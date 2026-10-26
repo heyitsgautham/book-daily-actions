@@ -1,5 +1,6 @@
 // ===== DailyPage frontend =====
 import { dayOfYear, formatDay, localDay } from './dates.js';
+import { plural } from './text.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -94,6 +95,8 @@ function renderToday() {
     return;
   }
   const { book, action } = state.today;
+  const shelfBook = state.books.find((b) => b.id === book.id);
+  const actionCount = shelfBook ? shelfBook.actions.length : action.position + 1;
   const triedToday = (action.triedDates || []).includes(localDay());
 
   heroEl.innerHTML = `
@@ -121,7 +124,7 @@ function renderToday() {
     <div class="pc-side">
       <div>
         <div class="pc-bignum">${String(dayNum).padStart(3, '0')}</div>
-        <div class="pc-bignum-lbl">Day of year · No. ${(action.position || 0) + 1} of 5</div>
+        <div class="pc-bignum-lbl">Day of year · No. ${(action.position || 0) + 1} of ${actionCount}</div>
       </div>
     </div>
   `;
@@ -136,8 +139,7 @@ function truncate(s, n) {
 
 function renderShelf() {
   const grid = $('#shelf-grid');
-  $('#shelf-count').textContent =
-    `${state.books.length} book${state.books.length === 1 ? '' : 's'}`;
+  $('#shelf-count').textContent = plural(state.books.length, 'book');
   if (!state.books.length) {
     grid.innerHTML =
       '<div class="empty-shelf muted">Books you add will appear here as little spines on the shelf.</div>';
@@ -151,7 +153,7 @@ function renderShelf() {
       return `
       <article class="book-card" data-id="${b.id}">
         <div class="book-cover cv-${cv}">
-          <div class="bc-tag">Daily Page · ${b.actions.length} actions</div>
+          <div class="bc-tag">Daily Page · ${plural(b.actions.length, 'action')}</div>
           <div class="bc-title">${escapeHtml(truncate(b.title, 60))}</div>
         </div>
         <div class="bc-body">
@@ -205,7 +207,7 @@ function renderBookDetail(id) {
       <h3>${escapeHtml(book.title)}</h3>
       <div class="bm-author">${book.author ? escapeHtml(book.author) : 'Unknown author'}</div>
       <div class="bm-bits">
-        ${book.pages} pages
+        ${plural(book.pages, 'page')}
         <span class="sep">·</span> Added ${formatDay(book.uploadedAt)}
         <span class="sep">·</span> ${book.actions.filter((a) => a.tried).length}/${book.actions.length} tried
       </div>
