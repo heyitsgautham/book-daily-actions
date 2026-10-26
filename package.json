@@ -14,14 +14,6 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@capacitor/android": "^8.3.4",
-    "@capacitor/app": "^8.1.0",
-    "@capacitor/core": "^8.3.4",
-    "@capacitor/haptics": "^8.0.2",
-    "@capacitor/keyboard": "^8.0.3",
-    "@capacitor/local-notifications": "^8.2.0",
-    "@capacitor/splash-screen": "^8.0.1",
-    "@capacitor/status-bar": "^8.0.2",
     "express": "^4.19.2",
     "multer": "^1.4.5-lts.1",
     "pdf-parse": "^1.1.1",
@@ -31,7 +23,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.3.4",
     "@eslint/js": "^9.39.5",
     "@types/express": "^4.17.25",
     "@types/multer": "^2.3.0",

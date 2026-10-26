@@ -1,7 +1,7 @@
 {
   "appId": "com.dailypage.app",
   "appName": "DailyPage",
-  "webDir": "public-mobile",
+  "webDir": "../public-mobile",
   "android": {
     "backgroundColor": "#F5EFE3"
   },

@@ -1,10 +1,10 @@
 node_modules/
 coverage/
-android/
+capacitor-app/android/
 kotlin-app/
 public-mobile/vendor/
 public-mobile/assets/
-package-lock.json
+**/package-lock.json
 data/
 uploads/
 # Prose and markup are formatted by hand; Prettier owns the JavaScript.

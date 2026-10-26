@@ -3,7 +3,13 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: ['node_modules/', 'coverage/', 'public-mobile/vendor/', 'android/', 'kotlin-app/'],
+    ignores: [
+      'node_modules/',
+      'coverage/',
+      'public-mobile/vendor/',
+      'capacitor-app/android/',
+      'kotlin-app/',
+    ],
   },
   js.configs.recommended,
   {

@@ -5,7 +5,7 @@ node_modules
 coverage
 data
 uploads
-android
+capacitor-app
 kotlin-app
 public-mobile
 docs

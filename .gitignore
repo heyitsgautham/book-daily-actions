@@ -29,16 +29,16 @@ DailyPage.apk
 *.apk
 
 # Capacitor / Android build output (build scripts are kept)
-android/app/build/
-android/build/
-android/.gradle/
-android/captures/
-android/local.properties
-android/app/release/
-android/app/src/main/assets/public/
-android/app/src/main/assets/capacitor.config.json
-android/app/src/main/assets/capacitor.plugins.json
-android/.idea/
+capacitor-app/android/app/build/
+capacitor-app/android/build/
+capacitor-app/android/.gradle/
+capacitor-app/android/captures/
+capacitor-app/android/local.properties
+capacitor-app/android/app/release/
+capacitor-app/android/app/src/main/assets/public/
+capacitor-app/android/app/src/main/assets/capacitor.config.json
+capacitor-app/android/app/src/main/assets/capacitor.plugins.json
+capacitor-app/android/.idea/
 
 # Xcode / iOS (if added later)
 ios/App/build/

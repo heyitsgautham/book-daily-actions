@@ -8,7 +8,7 @@ The repo holds three clients that share that idea.
 | Folder | What it is | Where books live |
 |---|---|---|
 | `server.js`, `src/`, `public/` | Node and Express web app with a JSON API | `data/books.json` on the server |
-| `public-mobile/`, `android/` | Capacitor Android app, plain JavaScript, no build step | `localStorage` and IndexedDB on the phone |
+| `public-mobile/`, `capacitor-app/` | Capacitor Android app, plain JavaScript, no build step | `localStorage` and IndexedDB on the phone |
 | `kotlin-app/` | Native Android rewrite in Kotlin and Jetpack Compose | Room database on the phone |
 
 The web server picks actions with a heuristic sentence scorer and needs no API key.
@@ -170,16 +170,18 @@ It keeps the five highest scorers that are not near-duplicates of each other.
 
 ### Capacitor app
 
-`public-mobile/` is the web code for the Capacitor app in `android/`.
+`public-mobile/` is the web code for the Capacitor app.
+`capacitor-app/` is its native shell, with its own `package.json` and lockfile for the `@capacitor/*` packages, `capacitor.config.json`, and the Gradle project in `capacitor-app/android/`.
+The root `package.json` holds only the web server and the tooling, so `npm ci` at the root never installs Capacitor.
 It reads PDFs on the device with a vendored copy of pdf.js, splits them into passages, and stores Gemini embeddings in IndexedDB.
 Each morning it can take a short voice note about your day, retrieve matching passages per book, and ask Gemini for that day's actions.
 `docs/ARCHITECTURE.md` describes the retrieval pipeline.
 
 ```bash
+cd capacitor-app
 npm ci
-npx cap copy android
-cd android && ./gradlew assembleDebug
-# APK at android/app/build/outputs/apk/debug/app-debug.apk
+npm run build   # cap sync android, then ./gradlew assembleDebug
+# APK at capacitor-app/android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Onboarding offers one prebuilt starter book, Sun Tzu's The Art of War in the public-domain Lionel Giles translation.

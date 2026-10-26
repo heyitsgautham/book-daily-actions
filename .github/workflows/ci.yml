@@ -52,8 +52,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm audit --audit-level=moderate
+      - name: Audit the web server's dependencies
+        run: |
+          npm ci
+          npm audit --audit-level=moderate
+      - name: Audit the Capacitor app's dependencies
+        working-directory: capacitor-app
+        run: |
+          npm ci
+          npm audit --audit-level=moderate
 
   secrets:
     name: Secret scan
@@ -116,3 +123,25 @@ jobs:
           name: kotlin-test-reports
           path: kotlin-app/app/build/reports/tests/
           retention-days: 7
+
+  capacitor:
+    name: Capacitor app build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: capacitor-app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: capacitor-app/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - run: npm ci
+      - name: Build debug APK
+        run: npm run build

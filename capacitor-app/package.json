@@ -1,0 +1,26 @@
+{
+  "name": "dailypage-android",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Capacitor shell that packages public-mobile/ as the DailyPage Android app",
+  "scripts": {
+    "sync": "cap sync android",
+    "build": "cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.5.3",
+    "@capacitor/app": "8.1.0",
+    "@capacitor/core": "8.5.3",
+    "@capacitor/haptics": "8.0.2",
+    "@capacitor/keyboard": "8.0.3",
+    "@capacitor/local-notifications": "8.2.0",
+    "@capacitor/splash-screen": "8.0.1",
+    "@capacitor/status-bar": "8.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.3.4"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}
