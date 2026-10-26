@@ -47,6 +47,12 @@ let books = loadBooks();
     }
   }
   if (dirty) saveBooks(books);
+  // A book whose cover lookup failed earlier (offline, Open Library down) has
+  // no cover and no cache entry, so ask again in the background. Books that
+  // Open Library has no cover for are cached and answer without a request.
+  for (const b of books) {
+    if (!b.coverUrl && b.title) attachCover(b.id, b.title, b.author);
+  }
 })();
 
 function emit() {

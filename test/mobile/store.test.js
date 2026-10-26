@@ -507,3 +507,18 @@ describe('routine and plan edits', () => {
     });
   });
 });
+
+describe('cover retry at launch', () => {
+  it('looks up covers again for books that have none', async () => {
+    vi.resetModules();
+    const covers = await import(`${SERVICES}/covers.js`);
+    covers.fetchCoverUrl.mockImplementation(async (title) =>
+      title === 'Half Read' ? 'https://covers.example/half.jpg' : '',
+    );
+    const { store } = await loadStore();
+    expect(covers.fetchCoverUrl).toHaveBeenCalledWith('Half Read', '');
+    await vi.waitFor(() =>
+      expect(store.getBook('b2').coverUrl).toBe('https://covers.example/half.jpg'),
+    );
+  });
+});
