@@ -3,6 +3,7 @@ import { Writable } from 'node:stream';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
+import { ShelfReadError } from '../src/bookStore.js';
 import { createLogger } from '../src/logger.js';
 import { makePdf } from './helpers/makePdf.js';
 import { makeTestApp } from './helpers/tmpApp.js';
@@ -254,6 +255,18 @@ describe('error reporting', () => {
     expect(errorReporter.capture).toHaveBeenCalledWith(expect.any(TypeError), {
       requestId: res.body.requestId,
       route: 'POST /api/books',
+    });
+  });
+
+  it('reports a damaged shelf file, which needs someone to fix it', async () => {
+    const errorReporter = fakeReporter();
+    ctx = makeTestApp({ errorReporter });
+    fs.writeFileSync(ctx.store.file, '[{"id": "half-written",');
+    const res = await request(ctx.app).get('/api/books').set('X-Request-Id', 'trace-9');
+    expect(res.status).toBe(503);
+    expect(errorReporter.capture).toHaveBeenCalledWith(expect.any(ShelfReadError), {
+      requestId: 'trace-9',
+      route: 'GET /api/books',
     });
   });
 

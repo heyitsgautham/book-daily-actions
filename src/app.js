@@ -289,6 +289,9 @@ export function createApp({
     }
     if (err instanceof ShelfReadError) {
       req.log.error({ err }, 'shelf file unreadable');
+      // A damaged books.json needs someone to fix the file, so it is
+      // reported even though the answer is a 503 rather than a 500.
+      errorReporter.capture(err, { requestId: String(req.id), route: `${req.method} ${req.path}` });
       return res.status(err.status).json({ error: err.message });
     }
     if (err.status >= 400 && err.status < 500) {

@@ -150,7 +150,7 @@ A 500 body also includes `requestId`, so a user can quote it when reporting a fa
 | Logs | stdout | one JSON object per line from pino, with `service`, `req.id`, method, URL, status and duration |
 | Request ids | `X-Request-Id` header | ties a response, its log lines and a 500 body's `requestId` together |
 | Crashes | stdout | an uncaught exception or unhandled rejection is logged at `fatal` level before the process exits 1 |
-| Error tracking | Sentry, when `SENTRY_DSN` is set | every 500 and every crash, tagged with the request id, as described below |
+| Error tracking | Sentry, when `SENTRY_DSN` is set | every 500, a damaged shelf file and every crash, tagged with the request id, as described below |
 | Startup | stderr, stdout | a bad environment variable prints one line naming it to stderr, a port already in use is logged at `fatal`, and both exit 1 |
 
 ### Metrics
@@ -169,7 +169,7 @@ Health probes and scrapes of `/healthz` and `/metrics` stay out of the request l
 
 ### Error tracking
 
-With `SENTRY_DSN` set, `src/errorReporter.js` loads `@sentry/node` and reports each error the server answers with a 500, tagged `request_id` with the same id as the response body and the log line.
+With `SENTRY_DSN` set, `src/errorReporter.js` loads `@sentry/node` and reports each error the server answers with a 500, and a damaged `books.json`, tagged `request_id` with the same id as the response body and the log line.
 A crash is reported too, and the process waits up to 2 seconds for the report before it exits 1.
 Stopping the server with SIGTERM or SIGINT also waits up to 2 seconds for reports still queued.
 Client errors, such as a bad request or an unreadable PDF, are not reported.
