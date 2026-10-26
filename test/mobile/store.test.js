@@ -522,3 +522,21 @@ describe('cover retry at launch', () => {
     );
   });
 });
+
+describe('a plan replaced without a restart', () => {
+  it("logs yesterday's plan before today's replaces it", async () => {
+    // The app stayed in the background overnight, so the launch-time rollup
+    // never ran before the user built today's plan.
+    const yesterday = {
+      date: '2026-03-09',
+      items: [item('a', { status: 'done' }), item('b', { status: 'skipped' })],
+    };
+    const { store, rag } = await loadStore({ [PLAN_KEY]: JSON.stringify(yesterday) });
+    rag.buildDailyPlan.mockResolvedValue(built(5));
+    await store.generateTodayPlan();
+    expect(JSON.parse(storage.getItem('dailypage:log:v1'))).toEqual({
+      '2026-03-09': { done: 1, skipped: 1, postponed: 0 },
+    });
+    expect(store.getStats()).toMatchObject({ done: 1, skipped: 1, daysActive: 1 });
+  });
+});

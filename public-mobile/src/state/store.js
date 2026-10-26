@@ -108,6 +108,11 @@ function loadPlan() {
   }
 }
 function savePlan(p) {
+  // Only one plan is stored. Before a new day's plan replaces it, log the old
+  // one, since the app may have stayed open in the background past midnight
+  // and never run the launch-time rollup.
+  const prev = loadPlan();
+  if (prev && prev.date !== p.date) logPlan(prev);
   localStorage.setItem(PLAN_KEY, JSON.stringify(p));
   syncWidget();
 }
@@ -325,6 +330,11 @@ export function getStreak() {
 export function rollupYesterdayIfNeeded() {
   const p = loadPlan();
   if (!p || p.date === todayISO()) return;
+  logPlan(p);
+}
+
+// Records a finished day's counts under its date. Idempotent.
+function logPlan(p) {
   const log = JSON.parse(localStorage.getItem('dailypage:log:v1') || '{}');
   const bucket = { done: 0, skipped: 0, postponed: 0 };
   for (const it of p.items) {
