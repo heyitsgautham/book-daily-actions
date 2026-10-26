@@ -10,6 +10,7 @@ const dataDir =
   process.env.E2E_DATA_DIR ?? fs.mkdtempSync(path.join(os.tmpdir(), 'dailypage-e2e-'));
 process.env.E2E_DATA_DIR = dataDir;
 const PORT = 5175;
+const MOBILE_PORT = 5176;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -17,23 +18,43 @@ export default defineConfig({
   workers: 1,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: `http://127.0.0.1:${PORT}`,
     // Installed Chrome, which GitHub's Ubuntu runners also have, so no
     // browser download is needed.
     channel: 'chrome',
     trace: 'retain-on-failure',
   },
-  webServer: {
-    command: 'node server.js',
-    url: `http://127.0.0.1:${PORT}/healthz`,
-    reuseExistingServer: false,
-    env: {
-      PORT: String(PORT),
-      HOST: '127.0.0.1',
-      LOG_LEVEL: 'warn',
-      DATA_DIR: dataDir,
-      UPLOAD_DIR: path.join(dataDir, 'uploads'),
-      UPLOADS_PER_MINUTE: '1000',
+  projects: [
+    { name: 'web', testMatch: 'web.spec.js', use: { baseURL: `http://127.0.0.1:${PORT}` } },
+    {
+      // The Capacitor app's web code at phone size, with no native plugins.
+      name: 'mobile',
+      testMatch: 'mobile.spec.js',
+      use: {
+        baseURL: `http://127.0.0.1:${MOBILE_PORT}`,
+        viewport: { width: 390, height: 844 },
+        deviceScaleFactor: 2,
+        hasTouch: true,
+      },
     },
-  },
+  ],
+  webServer: [
+    {
+      command: 'node server.js',
+      url: `http://127.0.0.1:${PORT}/healthz`,
+      reuseExistingServer: false,
+      env: {
+        PORT: String(PORT),
+        HOST: '127.0.0.1',
+        LOG_LEVEL: 'warn',
+        DATA_DIR: dataDir,
+        UPLOAD_DIR: path.join(dataDir, 'uploads'),
+        UPLOADS_PER_MINUTE: '1000',
+      },
+    },
+    {
+      command: `node e2e/static-server.js public-mobile ${MOBILE_PORT}`,
+      url: `http://127.0.0.1:${MOBILE_PORT}/index.html`,
+      reuseExistingServer: false,
+    },
+  ],
 });

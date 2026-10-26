@@ -84,7 +84,9 @@ Route tests run the real Express app against a temporary folder, and PDF tests b
 It also measures the Capacitor app's plan state and services in `public-mobile/src/state/` and `public-mobile/src/services/`, and fails below 90% of lines and statements, 85% of functions or 80% of branches there.
 The services that only wrap device APIs, `pdf.js`, `sfx.js`, `voice.js` and `theme.js`, are left out and checked on a phone.
 Tests under `test/mobile/` import the Android app's browser modules directly and stub `fetch` and `localStorage`.
-`test:e2e` starts the real server on port 5175 with a throwaway shelf and drives the web client in your installed Google Chrome through `e2e/`: uploading, marking an action tried, removing a book and refusing a non-PDF.
+`test:e2e` drives both browser clients in your installed Google Chrome with Playwright.
+The `web` project starts the real server on port 5175 with a throwaway shelf and covers uploading, marking an action tried, removing a book and refusing a non-PDF.
+The `mobile` project serves `public-mobile/` on port 5176 at phone size and covers installing the starter book in onboarding, the Stats tab and the Profile settings.
 
 The Kotlin app has its own JVM unit tests and one instrumented test.
 They need the Android SDK.
