@@ -315,3 +315,38 @@ describe('local midnight', () => {
     expect(store.getStreak()).toEqual({ streak: 3, graceUsed: false });
   });
 });
+
+describe('getStats', () => {
+  it("counts yesterday's plan once after it is rolled up", async () => {
+    const yesterday = {
+      date: '2026-03-09',
+      items: [
+        item('a', { status: 'done' }),
+        item('b', { status: 'done' }),
+        item('c', { status: 'skipped' }),
+      ],
+    };
+    const { store } = await loadStore({ [PLAN_KEY]: JSON.stringify(yesterday) });
+    store.rollupYesterdayIfNeeded();
+    expect(store.getStats()).toEqual({
+      books: 1,
+      done: 2,
+      skipped: 1,
+      postponed: 0,
+      daysActive: 1,
+    });
+  });
+
+  it("adds today's plan to the logged days", async () => {
+    const log = { '2026-03-08': { done: 3, skipped: 0, postponed: 1 } };
+    const today = {
+      date: '2026-03-10',
+      items: [item('a', { status: 'done' }), item('b', { status: 'postponed' }), item('c')],
+    };
+    const { store } = await loadStore({
+      'dailypage:log:v1': JSON.stringify(log),
+      [PLAN_KEY]: JSON.stringify(today),
+    });
+    expect(store.getStats()).toMatchObject({ done: 4, skipped: 0, postponed: 2 });
+  });
+});

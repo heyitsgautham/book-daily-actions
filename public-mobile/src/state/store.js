@@ -263,9 +263,11 @@ export function getStats() {
     skipped += log[k].skipped || 0;
     postponed += log[k].postponed || 0;
   }
-  // Also fold in today's pending plan
+  // Fold in the stored plan unless its day is already rolled up into the log.
+  // After midnight the plan stays yesterday's until a new one is made, and
+  // rollupYesterdayIfNeeded has by then copied its counts into the log.
   const p = loadPlan();
-  if (p) {
+  if (p && !log[p.date]) {
     for (const it of p.items) {
       if (it.status === 'done') done++;
       else if (it.status === 'skipped') skipped++;
