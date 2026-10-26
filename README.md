@@ -78,7 +78,9 @@ npm run test:watch     # rerun on change
 
 The suite uses Vitest and Supertest.
 Route tests run the real Express app against a temporary folder, and PDF tests build small PDFs in memory, so no book files are needed.
-`test:coverage` fails if coverage of `src/` drops below 90% of lines, functions and statements or 85% of branches.
+`test:coverage` fails if coverage of `src/` or the web client's `public/dates.js` and `public/text.js` drops below 90% of lines, functions and statements or 85% of branches.
+It also measures the Capacitor app's plan state and services in `public-mobile/src/state/` and `public-mobile/src/services/`, and fails below 90% of lines and statements, 85% of functions or 80% of branches there.
+The services that only wrap device APIs, `pdf.js`, `sfx.js`, `voice.js` and `theme.js`, are left out and checked on a phone.
 Tests under `test/mobile/` import the Android app's browser modules directly and stub `fetch` and `localStorage`.
 
 The Kotlin app has its own JVM unit tests and one instrumented test.
