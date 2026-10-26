@@ -17,6 +17,7 @@ Run the same checks CI runs.
 
 ```bash
 npm run lint
+npm run typecheck
 npm run format:check
 npm run test:coverage
 npm audit --audit-level=moderate
@@ -35,6 +36,12 @@ A red check blocks the merge.
 - Validate new request input with a zod schema in `src/validation.js`.
 - Log through `req.log` inside routes, never `console.log`.
 - Keep files under 500 lines, and split a module before it grows past that.
+
+## Dependencies
+
+Both `package.json` files pin exact versions, and `.npmrc` sets `save-exact=true` so `npm install <pkg>` keeps it that way.
+Commit the lockfile in the same commit as the manifest change.
+Dependabot opens weekly pull requests for npm, Gradle, GitHub Actions and the Docker base image, grouping minor and patch updates.
 
 ## Tests
 
