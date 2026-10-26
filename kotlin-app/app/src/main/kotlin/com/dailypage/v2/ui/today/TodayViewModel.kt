@@ -43,24 +43,30 @@ class TodayViewModel(private val planRepo: PlanRepository, private val settings:
     private val _toast = MutableStateFlow<String?>(null)
     private val _transcript = MutableStateFlow("")
 
+    // Messages are a flow of their own, so setting or clearing one emits a
+    // new state. Reading their .value inside the combine left a toast unseen
+    // until some other flow happened to change.
+    private val messages = combine(_generating, _error, _toast, _transcript) { gen, err, toast, transcript ->
+        Messages(gen, err, toast, transcript)
+    }
+
     val state: StateFlow<TodayUiState> = combine(
         planRepo.todayItems(),
         settings.settings,
         db.bookDao().all(),
-        _generating,
-        _error
-    ) { items, set, books, gen, err ->
+        messages
+    ) { items, set, books, msg ->
         val logs = db.dayLogDao().all()
         val streak = Streak.compute(LocalDate.now(), logs, items)
         TodayUiState(
             items = items,
             booksById = books.associateBy { it.id },
-            transcript = _transcript.value,
+            transcript = msg.transcript,
             streak = streak.days,
             graceUsed = streak.graceUsed,
-            generating = gen,
-            error = err,
-            toast = _toast.value,
+            generating = msg.generating,
+            error = msg.error,
+            toast = msg.toast,
             hasIndexedBooks = books.any { it.indexed },
             actionsPerDay = set.actionsPerDay
         )
@@ -108,3 +114,5 @@ class TodayViewModel(private val planRepo: PlanRepository, private val settings:
         _error.value = null
     }
 }
+
+private data class Messages(val generating: Boolean, val error: String?, val toast: String?, val transcript: String)

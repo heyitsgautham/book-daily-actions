@@ -29,6 +29,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,6 +59,13 @@ import com.dailypage.v2.ui.theme.LocalDailyPageTokens
 fun TodayScreen(state: TodayUiState, vm: TodayViewModel) {
     val tokens = LocalDailyPageTokens.current
     var voiceOpen by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    // "Done.", "Moved to tomorrow." and the like: show each once, then clear it.
+    LaunchedEffect(state.toast) {
+        val message = state.toast ?: return@LaunchedEffect
+        snackbar.showSnackbar(message)
+        vm.clearToast()
+    }
     if (voiceOpen) {
         VoiceSheet(
             onDismiss = { voiceOpen = false },
@@ -144,6 +154,12 @@ fun TodayScreen(state: TodayUiState, vm: TodayViewModel) {
                     modifier = Modifier.testTag("error-banner")
                 )
             }
+        }
+        SnackbarHost(
+            hostState = snackbar,
+            modifier = Modifier.align(Alignment.BottomCenter).testTag("toast")
+        ) { data ->
+            Snackbar(snackbarData = data, containerColor = tokens.ink, contentColor = tokens.paper)
         }
     }
 }
