@@ -12,6 +12,7 @@ import { buildDailyPlan } from '../services/rag.js';
 import { fetchCoverUrl, resolveStoredCover } from '../services/covers.js';
 import { listSeeds, loadSeed } from '../services/seeds.js';
 import { updateWidget, drainWidgetDoneQueue } from '../services/widget.js';
+import { localDay } from '../services/util.js';
 
 const PLAN_KEY = 'dailypage:plan:v2';
 const ROUTINE_KEY = 'dailypage:routine:v2';
@@ -70,7 +71,7 @@ export function hasIndexedBooks() {
 
 // ---- routine --------------------------------------------------------------
 function todayISO() {
-  return new Date().toISOString().slice(0, 10);
+  return localDay();
 }
 
 export function getRoutine() {
@@ -294,7 +295,7 @@ export function getStreak() {
   for (let i = start; i < 400; i++) {
     const d = new Date();
     d.setDate(d.getDate() - i);
-    const iso = d.toISOString().slice(0, 10);
+    const iso = localDay(d);
     if (active.has(iso)) {
       streak++;
       // A forgiven miss only counts as grace if the streak continued past it.

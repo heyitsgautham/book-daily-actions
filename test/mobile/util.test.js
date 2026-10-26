@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   coverIndex,
   escapeHtml,
+  localDay,
   setHaptics,
   tapHaptic,
   truncate,
@@ -54,5 +55,11 @@ describe('tapHaptic', () => {
     });
     expect(() => tapHaptic()).not.toThrow();
     setHaptics(null);
+  });
+});
+
+describe('localDay', () => {
+  it('formats the local calendar date with zero padding', () => {
+    expect(localDay(new Date(2026, 1, 3, 23, 59))).toBe('2026-02-03');
   });
 });

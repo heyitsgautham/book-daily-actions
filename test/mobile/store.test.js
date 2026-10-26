@@ -270,3 +270,48 @@ describe('applyWidgetDoneQueue', () => {
     expect(savedPlan().items[0].status).toBe('pending');
   });
 });
+
+describe('local midnight', () => {
+  // 01:30 on 11 March in India, while UTC is still on 10 March.
+  const AFTER_MIDNIGHT_IST = new Date('2026-03-10T20:00:00Z');
+
+  it("starts a new plan day at the phone's midnight, not UTC midnight", async () => {
+    process.env.TZ = 'Asia/Kolkata';
+    vi.setSystemTime(AFTER_MIDNIGHT_IST);
+    const lastNight = {
+      date: '2026-03-10',
+      items: [item('kept', { status: 'postponed' }), item('done', { status: 'done' })],
+    };
+    const { store } = await loadStore({ [PLAN_KEY]: JSON.stringify(lastNight) });
+    const shell = store.getPlanShell();
+    expect(shell.date).toBe('2026-03-11');
+    expect(shell.items.map((it) => it.id)).toEqual(['kept']);
+  });
+
+  it('rolls up the previous local day once the phone passes midnight', async () => {
+    process.env.TZ = 'Asia/Kolkata';
+    vi.setSystemTime(AFTER_MIDNIGHT_IST);
+    const lastNight = { date: '2026-03-10', items: [item('a', { status: 'done' })] };
+    const { store } = await loadStore({ [PLAN_KEY]: JSON.stringify(lastNight) });
+    store.rollupYesterdayIfNeeded();
+    expect(JSON.parse(storage.getItem('dailypage:log:v1'))).toEqual({
+      '2026-03-10': { done: 1, skipped: 0, postponed: 0 },
+    });
+  });
+
+  it('counts the streak in local days west of Greenwich', async () => {
+    // 20:00 on 10 March in New York is already 11 March in UTC.
+    process.env.TZ = 'America/New_York';
+    vi.setSystemTime(new Date('2026-03-11T00:00:00Z'));
+    const log = {
+      '2026-03-08': { done: 1 },
+      '2026-03-09': { done: 2 },
+    };
+    const today = { date: '2026-03-10', items: [item('a', { status: 'done' })] };
+    const { store } = await loadStore({
+      'dailypage:log:v1': JSON.stringify(log),
+      [PLAN_KEY]: JSON.stringify(today),
+    });
+    expect(store.getStreak()).toEqual({ streak: 3, graceUsed: false });
+  });
+});

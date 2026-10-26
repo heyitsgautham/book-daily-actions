@@ -22,6 +22,13 @@ export function truncate(s, n) {
   return s.length <= n ? s : s.slice(0, n - 1).trimEnd() + '…';
 }
 
+// Local calendar date as YYYY-MM-DD. Plans, routines and the streak log are
+// keyed by this, so a new day starts at the phone's midnight.
+export function localDay(date = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 export function fmtDate(d) {
   return new Date(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
 }
