@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -24,7 +25,9 @@ data class ProfileUiState(
 
 class ProfileViewModel(private val settings: SettingsRepository, private val container: AppContainer) : ViewModel() {
 
-    private val _draft = MutableStateFlow("")
+    // Null until the user types, so the field shows the stored key. An empty
+    // string is a real edit: the user cleared the field to type a new key.
+    private val _draft = MutableStateFlow<String?>(null)
     private val _message = MutableStateFlow<String?>(null)
 
     val state: StateFlow<ProfileUiState> = combine(
@@ -36,8 +39,8 @@ class ProfileViewModel(private val settings: SettingsRepository, private val con
         container.setApiKey(s.apiKey)
         ProfileUiState(
             settings = s,
-            apiKeyDraft = draft.ifEmpty { s.apiKey },
-            apiKeyValid = SettingsRepository.isValidApiKey(draft.ifEmpty { s.apiKey }),
+            apiKeyDraft = draft ?: s.apiKey,
+            apiKeyValid = SettingsRepository.isValidApiKey(draft ?: s.apiKey),
             message = msg
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProfileUiState())
@@ -47,14 +50,15 @@ class ProfileViewModel(private val settings: SettingsRepository, private val con
     }
 
     fun saveApiKey() = viewModelScope.launch {
-        val key = _draft.value.trim()
+        // Saving without an edit keeps the stored key.
+        val key = (_draft.value ?: settings.settings.first().apiKey).trim()
         if (!SettingsRepository.isValidApiKey(key)) {
             _message.value = "API key looks invalid."
             return@launch
         }
         settings.setApiKey(key)
         container.setApiKey(key)
-        _draft.value = ""
+        _draft.value = null
         _message.value = "Saved."
     }
 
