@@ -8,6 +8,11 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # The types describe the oldest Node the server supports, set by
+      # engines in package.json, not the newest Node release.
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: npm
     directory: /capacitor-app
@@ -27,6 +32,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # gradle/actions v6 moves its caching into a proprietary component with
+      # separate terms of use. Moving to it is the owner's call, not a bot's.
+      - dependency-name: gradle/actions
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: docker
     directory: /
