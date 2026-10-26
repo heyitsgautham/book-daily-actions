@@ -29,6 +29,14 @@ export function localDay(date = new Date()) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+// Day of the year in local time, 1 on January 1st. Counts whole calendar
+// days, so the 23-hour day of a daylight saving change does not push the
+// rollover to 1 a.m. for the rest of the summer.
+export function dayOfYear(date = new Date()) {
+  const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  return (day - Date.UTC(date.getFullYear(), 0, 0)) / 86400000;
+}
+
 export function fmtDate(d) {
   return new Date(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
 }

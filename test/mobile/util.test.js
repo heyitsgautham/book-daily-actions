@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
+import { withTimezone } from '../helpers/timezone.js';
 import {
   coverIndex,
+  dayOfYear,
   escapeHtml,
   localDay,
   setHaptics,
@@ -61,5 +63,18 @@ describe('tapHaptic', () => {
 describe('localDay', () => {
   it('formats the local calendar date with zero padding', () => {
     expect(localDay(new Date(2026, 1, 3, 23, 59))).toBe('2026-02-03');
+  });
+});
+
+describe('dayOfYear', () => {
+  it('is 1 on January 1st and counts the leap day', () => {
+    expect(dayOfYear(new Date(2026, 0, 1, 9))).toBe(1);
+    expect(dayOfYear(new Date(2028, 2, 1, 9))).toBe(61);
+  });
+
+  it('rolls over at local midnight after clocks go forward', () => {
+    withTimezone('America/New_York', () => {
+      expect(dayOfYear(new Date(2026, 2, 9, 0, 30))).toBe(68);
+    });
   });
 });

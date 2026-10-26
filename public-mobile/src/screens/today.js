@@ -13,7 +13,7 @@ import {
   getActionsPerDay,
 } from '../state/store.js';
 import { hasApiKey } from '../services/gemini.js';
-import { escapeHtml, todayLong, tapHaptic } from '../services/util.js';
+import { dayOfYear, escapeHtml, todayLong, tapHaptic } from '../services/util.js';
 import { playSfx } from '../services/sfx.js';
 import { planItemHTML } from '../components/cards.js';
 import { toast } from '../components/toast.js';
@@ -64,8 +64,7 @@ export function TodayScreen(_props, ctx) {
     const indexed = hasIndexedBooks();
     const routine = getRoutine();
     const plan = getPlanShell();
-    const now = new Date();
-    const doy = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
+    const doy = dayOfYear();
 
     // No books at all → onboarding
     if (!books.length) {
