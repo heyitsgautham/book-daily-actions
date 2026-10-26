@@ -1,5 +1,8 @@
 // Builds a minimal, valid PDF in memory so tests never need a real book.
 // One page per entry in `pages`, each a list of text lines in Helvetica.
+// A line given as an array of words draws each word on its own and moves the
+// pen between them with no space character, the way Word exports and many
+// other PDF writers lay out justified text.
 
 function escapePdfString(s) {
   return s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
@@ -19,7 +22,21 @@ export function makePdf(pages, { title } = {}) {
 
   const pageIds = pageList.map((lines) => {
     const ops = ['BT', '/F1 11 Tf', '14 TL', '72 720 Td'];
-    for (const line of lines) ops.push(`(${escapePdfString(line)}) Tj T*`);
+    for (const line of lines) {
+      if (Array.isArray(line)) {
+        // Step past each word with Td, then step back to the line start so T*
+        // lands under it. Helvetica at 11pt is under 7pt per character.
+        let x = 0;
+        for (const word of line) {
+          const step = word.length * 7 + 4;
+          ops.push(`(${escapePdfString(word)}) Tj ${step} 0 Td`);
+          x += step;
+        }
+        ops.push(`${-x} 0 Td T*`);
+      } else {
+        ops.push(`(${escapePdfString(line)}) Tj T*`);
+      }
+    }
     ops.push('ET');
     const stream = ops.join('\n');
     const contentId = add(

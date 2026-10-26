@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "maxNodeModuleJsDepth": 0
   },
-  "include": ["server.js", "src/**/*.js", "src/**/*.d.ts", "types/**/*.d.ts"]
+  "include": ["server.js", "src/**/*.js", "src/**/*.d.ts"]
 }

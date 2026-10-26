@@ -6,7 +6,7 @@ The two Android apps work differently, with retrieval and Gemini, as [ARCHITECTU
 
 ## Pipeline
 
-1. `parsePdfBuffer()` in `src/pdf.js` reads the text with pdf-parse.
+1. `parsePdfBuffer()` in `src/pdf.js` reads the text with Mozilla's pdf.js from `pdfjs-dist`, with a line break wherever the baseline moves and a blank line between pages.
 2. `cleanText()` joins words hyphenated across line breaks, collapses spaces, and ends heading lines with a period so a heading never glues onto the next sentence.
 3. `splitSentences()` splits on `.`, `!` or `?` followed by a capital letter or an opening quote, and keeps sentences of 31 to 279 characters.
 4. `scoreSentence()` adds and subtracts points.

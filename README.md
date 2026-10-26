@@ -16,7 +16,7 @@ The two Android apps embed book passages with Gemini and ask it to write the day
 
 ## Requirements
 
-- Node.js 22.12 or newer (CI runs 22 and 24)
+- Node.js 22.13 or newer (CI runs 22 and 24)
 - npm 10 or newer
 - Google Chrome, only for `npm run test:e2e`
 - Docker with Compose v2, only for the container setup
@@ -110,7 +110,7 @@ npm run format        # Prettier write
 ```
 
 The server is plain JavaScript with JSDoc annotations.
-`jsconfig.json` turns on `checkJs` and `strict`, `src/types.d.ts` holds the shared shapes such as `Book` and `Action`, and `types/` declares the one untyped dependency, pdf-parse.
+`jsconfig.json` turns on `checkJs` and `strict`, `src/types.d.ts` holds the shared shapes such as `Book` and `Action`.
 Prettier owns the JavaScript.
 Markdown, HTML and CSS are formatted by hand.
 
@@ -180,11 +180,10 @@ src/
   logger.js            pino logger
   metrics.js           prom-client registry, request and upload counters
   types.d.ts           Book, Action, BookStore and other shapes the JSDoc refers to
-  pdf.js               pdf-parse wrapper
+  pdf.js               PDF text and metadata through pdfjs-dist
   extract.js           action sentence scoring and title guessing
   books.js             book creation, tried toggling, today's pick, stats
   bookStore.js         JSON file store with atomic writes
-types/                 type declarations for pdf-parse, which ships none
 public/                web client, plain HTML, CSS and JavaScript
 test/                  Vitest suites, helpers build temp apps and in-memory PDFs
 e2e/                   Playwright suites for the web client and the Capacitor app's web code

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PDFJS, PdfReadError, parsePdfBuffer } from '../src/pdf.js';
+import { DOCUMENT_OPTIONS, PdfReadError, parsePdfBuffer } from '../src/pdf.js';
 import { makePdf } from './helpers/makePdf.js';
 import { makeTestApp } from './helpers/tmpApp.js';
 
@@ -42,7 +42,7 @@ describe('parsePdfBuffer', () => {
   });
 
   it('turns off code generation in the pdf.js that parses uploads', async () => {
-    expect(PDFJS.isEvalSupported).toBe(false);
+    expect(DOCUMENT_OPTIONS.isEvalSupported).toBe(false);
     const ctor = vi.spyOn(globalThis, 'Function');
     try {
       const parsed = await parsePdfBuffer(makePdf(LINES));
@@ -51,6 +51,18 @@ describe('parsePdfBuffer', () => {
     } finally {
       ctor.mockRestore();
     }
+  });
+
+  it('keeps the spaces between words that the PDF places apart without a space', async () => {
+    const parsed = await parsePdfBuffer(
+      makePdf([[['Walk', 'for', '20', 'minutes', 'after', 'lunch.'], 'Then write it down.']]),
+    );
+    expect(parsed.text).toBe('Walk for 20 minutes after lunch.\nThen write it down.');
+  });
+
+  it('separates pages with a blank line', async () => {
+    const parsed = await parsePdfBuffer(makePdf([['First page.'], ['Second page.']]));
+    expect(parsed.text).toBe('First page.\n\nSecond page.');
   });
 
   it('rejects bytes that are not a PDF', async () => {
@@ -64,7 +76,7 @@ describe('parsePdfBuffer', () => {
     const err = await parsePdfBuffer(truncated).catch((e) => e);
     expect(err).toBeInstanceOf(PdfReadError);
     expect(err.status).toBe(422);
-    expect(err.cause.message).toBe('Invalid PDF structure');
+    expect(err.cause.name).toBe('InvalidPDFException');
   });
 });
 
@@ -85,6 +97,19 @@ describe('POST /api/books with a real PDF', () => {
       'Schedule one hour of uninterrupted work tomorrow and protect it from meetings.',
       'Walk for 20 minutes after lunch so the afternoon slump has less to grab.',
     ]);
+  });
+
+  it('keeps word spacing in actions from a PDF that positions each word', async () => {
+    ctx = makeTestApp();
+    // The title and the blank line stay plain strings, as in a Word export.
+    const lines = LINES.map((line, i) => (i < 2 ? line : line.split(' ')));
+    const res = await request(ctx.app)
+      .post('/api/books')
+      .attach('pdf', makePdf(lines, { title: 'Spaced Guide' }), 'spaced.pdf');
+    expect(res.status).toBe(200);
+    expect(res.body.actions.map((a) => a.text)).toContain(
+      'Write down three priorities each morning before you open your inbox.',
+    );
   });
 
   it('answers 422 for a damaged PDF and stores nothing', async () => {

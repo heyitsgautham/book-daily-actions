@@ -1,16 +1,19 @@
-import { createRequire } from 'node:module';
-// The package entry point runs a debug harness when it has no parent module,
-// which is always the case under ESM, so import the library file directly.
-import pdfParse from 'pdf-parse/lib/pdf-parse.js';
+// Reads the text of an uploaded PDF with Mozilla's pdf.js.
+//
+// The legacy build is the one pdf.js ships for Node. scripts/build-seeds.mjs
+// uses the same package, so the server and the seed builder parse PDFs alike.
+import { VerbosityLevel, getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 
-// pdf-parse runs its bundled pdf.js 1.10 inside this process, and require()
-// hands back the same instance it uses. With isEvalSupported on, pdf.js may
-// compile PostScript functions from an uploaded PDF with new Function. Text
-// extraction never needs that, so turn it off rather than trust 2017's parser.
-export const PDFJS = createRequire(import.meta.url)(
-  'pdf-parse/lib/pdf.js/v1.10.100/build/pdf.js',
-).PDFJS;
-PDFJS.isEvalSupported = false;
+// Options for every document the server opens. Uploads are untrusted, so
+// pdf.js must not compile PostScript functions with new Function. Text
+// extraction never needs it. Fonts are never drawn, so skip loading them,
+// and keep pdf.js's console warnings about odd files out of the server log.
+export const DOCUMENT_OPTIONS = Object.freeze({
+  isEvalSupported: false,
+  disableFontFace: true,
+  useSystemFonts: false,
+  verbosity: VerbosityLevel.ERRORS,
+});
 
 // The upload had a PDF header but pdf.js could not read it: truncated,
 // damaged or password-protected. That is a problem with the file, not the
@@ -24,20 +27,59 @@ export class PdfReadError extends Error {
   }
 }
 
-// Returns { text, numpages, info } for a PDF held in memory.
+// One page's text, with a line break wherever the baseline moves. A run of
+// items on the same baseline joins without a separator, because pdf.js
+// already keeps the spaces between words inside each item's string.
+/** @param {Awaited<ReturnType<import('pdfjs-dist').PDFPageProxy['getTextContent']>>} content */
+function pageText(content) {
+  let text = '';
+  /** @type {number | undefined} */
+  let lastY;
+  for (const item of content.items) {
+    if (!('str' in item)) continue;
+    const y = item.transform[5];
+    if (lastY === undefined || y === lastY) text += item.str;
+    else text += '\n' + item.str;
+    lastY = y;
+  }
+  return text;
+}
+
+/** @param {unknown} info */
+function readInfo(info) {
+  if (!info || typeof info !== 'object') return null;
+  const { Title, Author } = /** @type {Record<string, unknown>} */ (info);
+  return {
+    Title: typeof Title === 'string' ? Title : undefined,
+    Author: typeof Author === 'string' ? Author : undefined,
+  };
+}
+
+// Returns { text, numpages, info } for a PDF held in memory. Pages are
+// separated by a blank line.
 //
 // Node hands out small Buffers (under half of Buffer.poolSize) as slices of a
-// shared pool, so their byteOffset is not 0. The pdf.js build inside pdf-parse
-// reads the underlying ArrayBuffer from the start and sees unrelated bytes,
-// failing with "bad XRef entry". Copying into a fresh Uint8Array avoids that.
+// shared pool, so their byteOffset is not 0, and pdf.js may also detach the
+// array it is given. Copying into a fresh Uint8Array avoids both.
 /**
  * @param {Buffer} buf
  * @returns {Promise<import('./types.js').ParsedPdf>}
  */
 export async function parsePdfBuffer(buf) {
+  const task = getDocument({ ...DOCUMENT_OPTIONS, data: new Uint8Array(buf) });
   try {
-    return await pdfParse(new Uint8Array(buf));
+    const doc = await task.promise;
+    const meta = await doc.getMetadata().catch(() => null);
+    const pages = [];
+    for (let n = 1; n <= doc.numPages; n++) {
+      const page = await doc.getPage(n);
+      pages.push(pageText(await page.getTextContent()));
+      page.cleanup();
+    }
+    return { text: pages.join('\n\n'), numpages: doc.numPages, info: readInfo(meta?.info) };
   } catch (err) {
     throw new PdfReadError(err);
+  } finally {
+    await task.destroy();
   }
 }
