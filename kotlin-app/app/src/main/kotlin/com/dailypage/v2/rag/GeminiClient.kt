@@ -41,7 +41,12 @@ class GeminiClient(
 
     companion object {
         const val GEN_MODEL = "gemini-2.0-flash"
-        const val EMBED_MODEL = "text-embedding-004"
+
+        // Must match the model and size the seed books were embedded with
+        // (assets/seeds/manifest.json), or query and passage vectors live in
+        // different spaces and retrieval finds nothing.
+        const val EMBED_MODEL = "gemini-embedding-001"
+        const val EMBED_DIM = 768
     }
 
     sealed class Result<out T> {
@@ -57,7 +62,8 @@ class GeminiClient(
         val req = EmbedRequest(
             model = "models/$EMBED_MODEL",
             content = ContentBlock(parts = listOf(Part(text = text))),
-            taskType = taskType
+            taskType = taskType,
+            outputDimensionality = EMBED_DIM
         )
         return runCatching {
             val resp = http.post("$baseUrl/v1beta/models/$EMBED_MODEL:embedContent?key=$key") {
@@ -146,7 +152,12 @@ class GeminiClient(
 // --- Wire types
 
 @Serializable
-private data class EmbedRequest(val model: String, val content: ContentBlock, @SerialName("taskType") val taskType: String)
+private data class EmbedRequest(
+    val model: String,
+    val content: ContentBlock,
+    @SerialName("taskType") val taskType: String,
+    val outputDimensionality: Int
+)
 
 @Serializable
 private data class GenerateRequest(val contents: List<ContentBlock>, val generationConfig: GenerationConfig? = null)
