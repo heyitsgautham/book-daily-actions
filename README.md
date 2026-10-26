@@ -139,7 +139,7 @@ A 500 body also includes `requestId`, so a user can quote it when reporting a fa
 | Logs | stdout | one JSON object per line from pino, with `service`, `req.id`, method, URL, status and duration |
 | Request ids | `X-Request-Id` header | ties a response, its log lines and a 500 body's `requestId` together |
 | Crashes | stdout | an uncaught exception or unhandled rejection is logged at `fatal` level before the process exits 1 |
-| Startup | stdout | a bad environment variable or a port already in use is logged with a plain message and exits 1 |
+| Startup | stderr, stdout | a bad environment variable prints one line naming it to stderr, a port already in use is logged at `fatal`, and both exit 1 |
 
 ### Metrics
 
