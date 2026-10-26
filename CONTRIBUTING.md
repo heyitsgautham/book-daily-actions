@@ -49,6 +49,10 @@ Put server tests in `test/` and tests for `public-mobile/src/` modules in `test/
 Build PDFs with `test/helpers/makePdf.js` instead of committing PDF files.
 Never commit text from copyrighted books, in tests, seeds or fixtures.
 
+## Security
+
+Read [SECURITY.md](SECURITY.md) for how to report a problem and what the server already guards against.
+
 ## Secrets
 
 Never commit `.env`, API keys or tokens.

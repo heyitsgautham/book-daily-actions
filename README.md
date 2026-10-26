@@ -211,3 +211,4 @@ cd kotlin-app
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
+Security reports and the server's safeguards are in [SECURITY.md](SECURITY.md).
