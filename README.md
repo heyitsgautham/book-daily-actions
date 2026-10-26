@@ -54,6 +54,8 @@ Each one is optional, and a bad value stops startup with a message naming it.
 | `DATA_DIR` | `data` | Folder holding `books.json` |
 | `UPLOAD_DIR` | `uploads` | Folder for PDFs while they parse, emptied after each upload |
 | `UPLOADS_PER_MINUTE` | `10` | PDF uploads one client may start per minute, 1 to 1000, past which it gets 429 |
+| `SENTRY_DSN` | unset, reporting off | Sentry project DSN, which turns on error reporting as described under Observability |
+| `SENTRY_ENVIRONMENT` | `production` | Environment name Sentry files the errors under |
 | `TZ` | the machine's zone | IANA zone such as `Asia/Kolkata`, whose midnight starts a new day for today's pick and tried dates |
 
 Node itself reads `TZ`, so leave it unset rather than empty, since an empty `TZ` means UTC.
@@ -145,6 +147,7 @@ A 500 body also includes `requestId`, so a user can quote it when reporting a fa
 | Logs | stdout | one JSON object per line from pino, with `service`, `req.id`, method, URL, status and duration |
 | Request ids | `X-Request-Id` header | ties a response, its log lines and a 500 body's `requestId` together |
 | Crashes | stdout | an uncaught exception or unhandled rejection is logged at `fatal` level before the process exits 1 |
+| Error tracking | Sentry, when `SENTRY_DSN` is set | every 500 and every crash, tagged with the request id, as described below |
 | Startup | stderr, stdout | a bad environment variable prints one line naming it to stderr, a port already in use is logged at `fatal`, and both exit 1 |
 
 ### Metrics
@@ -160,6 +163,14 @@ A 500 body also includes `requestId`, so a user can quote it when reporting a fa
 | `process_*`, `nodejs_*` | | CPU, memory, event loop lag and GC from the Prometheus client's default collectors |
 
 Health probes and scrapes of `/healthz` and `/metrics` stay out of the request log.
+
+### Error tracking
+
+With `SENTRY_DSN` set, `src/errorReporter.js` loads `@sentry/node` and reports each error the server answers with a 500, tagged `request_id` with the same id as the response body and the log line.
+A crash is reported too, and the process waits up to 2 seconds for the report before it exits 1.
+Client errors, such as a bad request or an unreadable PDF, are not reported.
+The SDK runs with its default integrations off, no tracing, and no headers, cookies, query strings, bodies or user data, so an event carries the error, its stack, the route and the request id.
+Without `SENTRY_DSN` the SDK is never loaded and the server makes no network calls.
 
 ### Security headers
 
@@ -179,6 +190,7 @@ src/
   validation.js        zod schemas for request bodies, PDF signature check
   logger.js            pino logger
   metrics.js           Prometheus registry, request and upload counters
+  errorReporter.js     optional Sentry reporting of 500s and crashes
   types.d.ts           Book, Action, BookStore and other shapes the JSDoc refers to
   pdf.js               PDF text and metadata through pdfjs-dist
   extract.js           action sentence scoring and title guessing

@@ -217,6 +217,58 @@ describe('error responses', () => {
   });
 });
 
+describe('error reporting', () => {
+  function fakeReporter() {
+    return { enabled: true, capture: vi.fn(), flush: vi.fn(async () => true) };
+  }
+
+  it('reports an error answered with a 500, tagged with its request id', async () => {
+    ctx = makeTestApp();
+    const errorReporter = fakeReporter();
+    const store = {
+      file: ctx.store.file,
+      load() {
+        throw new Error('disk on fire');
+      },
+    };
+    const app = createApp({ store, uploadDir: ctx.uploadDir, errorReporter });
+    await request(app).get('/api/stats').set('X-Request-Id', 'trace-7');
+    expect(errorReporter.capture).toHaveBeenCalledTimes(1);
+    const [err, context] = errorReporter.capture.mock.calls[0];
+    expect(err.message).toBe('disk on fire');
+    expect(context).toEqual({ requestId: 'trace-7', route: 'GET /api/stats' });
+  });
+
+  it('reports a PDF that fails with an unexpected error', async () => {
+    const errorReporter = fakeReporter();
+    ctx = makeTestApp({
+      errorReporter,
+      parsePdf: async () => {
+        throw new TypeError('parser bug');
+      },
+    });
+    const res = await request(ctx.app)
+      .post('/api/books')
+      .attach('pdf', Buffer.from('%PDF-1.4 tiny'), 'book.pdf');
+    expect(res.status).toBe(500);
+    expect(errorReporter.capture).toHaveBeenCalledWith(expect.any(TypeError), {
+      requestId: res.body.requestId,
+      route: 'POST /api/books',
+    });
+  });
+
+  it('leaves client errors and unreadable PDFs out', async () => {
+    const errorReporter = fakeReporter();
+    ctx = makeTestApp({ errorReporter });
+    await request(ctx.app).get('/api/books/missing');
+    await request(ctx.app).post('/api/books/x/actions/y/tried').send('{bad').type('json');
+    await request(ctx.app)
+      .post('/api/books')
+      .attach('pdf', Buffer.from('%PDF-1.4 not really'), 'broken.pdf');
+    expect(errorReporter.capture).not.toHaveBeenCalled();
+  });
+});
+
 describe('request ids', () => {
   it('sends a fresh X-Request-Id and logs the request under it', async () => {
     const { logger, lines } = captureLogger();

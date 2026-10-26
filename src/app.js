@@ -13,6 +13,7 @@ import { computeStats, createBook, pickToday, setTried } from './books.js';
 import { ShelfReadError } from './bookStore.js';
 import { extractActions, guessTitle } from './extract.js';
 import { createLogger } from './logger.js';
+import { noopReporter } from './errorReporter.js';
 import { createMetrics } from './metrics.js';
 import {
   ValidationError,
@@ -71,6 +72,7 @@ export function requestId(req, res) {
  * @property {number} [maxUploadBytes]
  * @property {number} [uploadsPerMinute] PDF uploads one client may start per minute
  * @property {import('./types.js').Metrics} [metrics]
+ * @property {import('./types.js').ErrorReporter} [errorReporter] Gets every error answered with a 500
  */
 
 /**
@@ -87,6 +89,7 @@ export function createApp({
   maxUploadBytes = MAX_UPLOAD_BYTES,
   uploadsPerMinute = 10,
   metrics = createMetrics(),
+  errorReporter = noopReporter,
 }) {
   fs.mkdirSync(uploadDir, { recursive: true });
   const startedAt = Date.now();
@@ -187,6 +190,7 @@ export function createApp({
         return res.status(err.status).json({ error: err.message });
       }
       req.log.error({ err, file: req.file.originalname }, 'PDF processing failed');
+      errorReporter.capture(err, { requestId: String(req.id), route: 'POST /api/books' });
       res.status(500).json({ error: 'Failed to process PDF', requestId: req.id });
     } finally {
       // The upload is only needed while parsing, whatever the outcome.
@@ -292,6 +296,7 @@ export function createApp({
     }
     req.log.error({ err }, 'unhandled error');
     metrics.unhandledError();
+    errorReporter.capture(err, { requestId: String(req.id), route: `${req.method} ${req.path}` });
     res.status(500).json({ error: 'Internal server error', requestId: req.id });
   };
   app.use(sendError);

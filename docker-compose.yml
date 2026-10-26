@@ -11,6 +11,9 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       # Today's pick and tried dates follow this zone's calendar day.
       TZ: ${TZ:-UTC}
+      # Empty keeps error reporting off.
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
     volumes:
       - dailypage-data:/app/data
     restart: unless-stopped

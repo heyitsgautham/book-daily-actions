@@ -17,6 +17,9 @@ const envSchema = z.object({
   UPLOAD_DIR: z.string().min(1).optional(),
   // Parsing a PDF holds the event loop, so uploads are capped per client.
   UPLOADS_PER_MINUTE: z.coerce.number().int().min(1).max(1000).default(10),
+  // Unset keeps error reporting off. A typo fails at startup, not silently.
+  SENTRY_DSN: z.url().optional(),
+  SENTRY_ENVIRONMENT: z.string().min(1).default('production'),
 });
 
 export function loadConfig(env = process.env, root = process.cwd()) {
@@ -28,6 +31,7 @@ export function loadConfig(env = process.env, root = process.cwd()) {
     throw new Error(`Invalid environment: ${problems}`);
   }
   const { PORT, HOST, LOG_LEVEL, DATA_DIR, UPLOAD_DIR, UPLOADS_PER_MINUTE } = result.data;
+  const { SENTRY_DSN, SENTRY_ENVIRONMENT } = result.data;
   return {
     port: PORT,
     host: HOST,
@@ -35,5 +39,6 @@ export function loadConfig(env = process.env, root = process.cwd()) {
     dataFile: path.resolve(root, DATA_DIR ?? 'data', 'books.json'),
     uploadDir: path.resolve(root, UPLOAD_DIR ?? 'uploads'),
     uploadsPerMinute: UPLOADS_PER_MINUTE,
+    sentry: { dsn: SENTRY_DSN, environment: SENTRY_ENVIRONMENT },
   };
 }

@@ -16,7 +16,7 @@ You should hear back within a week.
 | Malformed uploads | a garbled multipart body or a damaged PDF answers 400 or 422 instead of crashing the process | `src/app.js`, `src/pdf.js` |
 | PDF parsing | the current pdf.js from `pdfjs-dist` runs with `isEvalSupported` off, so it never compiles PDF content into code | `src/pdf.js` |
 | Browser | helmet sends a Content-Security-Policy that allows scripts only from the server, plus `nosniff`, `frame-ancestors 'none'` and `no-referrer` | `src/app.js` |
-| Errors | a 500 returns a generic message and a request id, and the details go only to the log | `src/app.js` |
+| Errors | a 500 returns a generic message and a request id, and the details go only to the log, plus Sentry when `SENTRY_DSN` is set, which receives no headers, cookies, bodies or user data | `src/app.js`, `src/errorReporter.js` |
 | Container | the image runs as the unprivileged `node` user and ships only `server.js`, `src/` and `public/` | `Dockerfile` |
 
 The server has no accounts and no authentication.

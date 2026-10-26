@@ -1,7 +1,9 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { createApp } from './src/app.js';
 import { createBookStore } from './src/bookStore.js';
 import { loadConfig } from './src/config.js';
+import { createErrorReporter } from './src/errorReporter.js';
 import { listen, logCrashes, shutdownHandler } from './src/lifecycle.js';
 import { createLogger } from './src/logger.js';
 import { createMetrics } from './src/metrics.js';
@@ -17,7 +19,14 @@ try {
 }
 
 const logger = createLogger({ level: config.logLevel });
-logCrashes(logger);
+const errorReporter = await createErrorReporter({
+  ...config.sentry,
+  release: `dailypage@${JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version}`,
+});
+logCrashes(logger, { reporter: errorReporter });
+if (errorReporter.enabled) {
+  logger.info({ environment: config.sentry.environment }, 'reporting errors to Sentry');
+}
 
 const app = createApp({
   store: createBookStore(config.dataFile),
@@ -26,6 +35,7 @@ const app = createApp({
   staticDir: path.join(ROOT, 'public'),
   logger,
   metrics: createMetrics({ processMetrics: true }),
+  errorReporter,
 });
 
 let server;

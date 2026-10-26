@@ -53,3 +53,10 @@ export interface Metrics {
   upload(outcome: UploadOutcome): void;
   unhandledError(): void;
 }
+
+export interface ErrorReporter {
+  /** True when errors go to Sentry. */
+  enabled: boolean;
+  capture(err: unknown, context?: { requestId?: string; [key: string]: unknown }): void;
+  flush(timeoutMs?: number): Promise<boolean>;
+}

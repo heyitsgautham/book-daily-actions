@@ -112,4 +112,40 @@ describe('logCrashes', () => {
     });
     expect(exit).toHaveBeenCalledWith(1);
   });
+
+  it('reports the crash and waits for the report before exiting', async () => {
+    const { logger } = quietLogger();
+    const proc = new EventEmitter();
+    const exit = vi.fn();
+    let finishFlush;
+    const reporter = {
+      enabled: true,
+      capture: vi.fn(),
+      flush: vi.fn(() => new Promise((resolve) => (finishFlush = resolve))),
+    };
+    logCrashes(logger, { proc, exit, reporter, flushMs: 500 });
+    const boom = new Error('boom');
+    proc.emit('uncaughtException', boom);
+    expect(reporter.capture).toHaveBeenCalledWith(boom, { crash: 'uncaught exception' });
+    expect(reporter.flush).toHaveBeenCalledWith(500);
+    expect(exit).not.toHaveBeenCalled();
+    finishFlush(true);
+    await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(1));
+  });
+
+  it('still exits 1 when sending the crash report fails', async () => {
+    const { logger } = quietLogger();
+    const proc = new EventEmitter();
+    const exit = vi.fn();
+    const reporter = {
+      enabled: true,
+      capture: vi.fn(),
+      flush: vi.fn(async () => {
+        throw new Error('network down');
+      }),
+    };
+    logCrashes(logger, { proc, exit, reporter });
+    proc.emit('unhandledRejection', new Error('lost promise'));
+    await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(1));
+  });
 });

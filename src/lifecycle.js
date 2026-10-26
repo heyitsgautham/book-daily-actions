@@ -46,19 +46,33 @@ export function shutdownHandler(server, logger, { exit = process.exit, graceMs =
 
 /**
  * Logs an uncaught exception or unhandled rejection as one fatal JSON line,
- * then exits 1. Without this Node prints a bare stack trace to stderr, which
+ * reports it when error reporting is on, then exits 1. Without this Node prints a bare stack trace to stderr, which
  * log shippers reading JSON lines drop or split.
  *
  * @param {import('pino').Logger} logger
- * @param {{ proc?: NodeJS.EventEmitter, exit?: (code: number) => void }} [options]
+ * @param {{
+ *   proc?: NodeJS.EventEmitter,
+ *   exit?: (code: number) => void,
+ *   reporter?: import('./types.js').ErrorReporter,
+ *   flushMs?: number,
+ * }} [options]
  */
-export function logCrashes(logger, { proc = process, exit = process.exit } = {}) {
-  proc.on('uncaughtException', (err) => {
-    logger.fatal({ err }, 'uncaught exception');
-    exit(1);
-  });
-  proc.on('unhandledRejection', (reason) => {
-    logger.fatal({ err: reason }, 'unhandled promise rejection');
-    exit(1);
-  });
+export function logCrashes(
+  logger,
+  { proc = process, exit = process.exit, reporter, flushMs = 2000 } = {},
+) {
+  /** @param {unknown} err @param {string} message */
+  const crash = (err, message) => {
+    logger.fatal({ err }, message);
+    if (!reporter?.enabled) return exit(1);
+    // The event is sent in the background, so wait for it, but never longer
+    // than flushMs: a crashed process must not hang on the network.
+    reporter.capture(err, { crash: message });
+    reporter.flush(flushMs).then(
+      () => exit(1),
+      () => exit(1),
+    );
+  };
+  proc.on('uncaughtException', (err) => crash(err, 'uncaught exception'));
+  proc.on('unhandledRejection', (reason) => crash(reason, 'unhandled promise rejection'));
 }
