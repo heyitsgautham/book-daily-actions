@@ -1,93 +1,92 @@
-# DailyPage — RAG architecture
+# Architecture
 
-Last redesign target: replace single-quote Today view with **5 daily actions** retrieved
-from the user's actual book corpus, conditioned on today's voice routine.
+DailyPage has three clients that share one idea, a few small actions a day drawn from a book.
+This file covers how the two Android apps build each day's plan.
+The web server's heuristic extractor is in [EXTRACTION.md](EXTRACTION.md), and its routes and modules are in the README.
 
-This doc is the source of truth for the RAG pipeline. It survives context
-compaction — read it first if you're coming back cold.
+## Repository layout
 
----
-
-## Goal
-
-Each morning the user gets **5 concrete things to try today**, each one grounded
-in a passage from a book they've added to the library. The actions are personalised
-by what the user said about their day (voice intake).
-
-We dropped:
-- Heuristic action extraction (regex over PDF text).
-- 5 hand-curated starter books.
-- Single-quote Today UI.
-
-We added:
-- HyDE-style RAG over the user's own books.
-- 5-card Today UI with per-card actions (done / skip / regen-one / postpone).
-- BYOK Gemini API key.
-
----
-
-## Stack
-
-| Concern | Choice |
+| Path | What it holds |
 |---|---|
-| Embedding model | `gemini-embedding-001` via Gemini REST, `outputDimensionality: 768`, `taskType: RETRIEVAL_DOCUMENT` for chunks, `RETRIEVAL_QUERY` for HyDE passage. |
-| Generation model | `gemini-2.5-flash` with `responseMimeType: application/json` + `responseSchema` for the 5-action output, plain text for HyDE expansion. |
-| Vector store | IndexedDB (`dailypage` DB, `chunks` object store, indexed by `bookId`). Cosine similarity computed in JS — corpus is small (10s of books, ~1k chunks each). |
-| Chunking | Recursive character splitter (separator hierarchy `["\n\n", "\n", ". ", " ", ""]`), `chunkSize: 800`, `chunkOverlap: 200`. Same defaults the LangChain / LlamaIndex community converged on. |
-| API auth | BYOK — user pastes Gemini key in Profile → Settings. Stored localStorage under `dailypage:gemini:v1`. All Gemini calls go direct from the client. |
-| Covers | Open Library `covers.openlibrary.org/b/title/<urlencoded>-L.jpg` on book add. Falls back to colored A-tile if 404. |
+| `server.js`, `src/`, `public/` | Express server and its web client, no Gemini |
+| `public-mobile/` | Web code of the Capacitor app, plain ES modules, no build step |
+| `capacitor-app/` | Capacitor shell for `public-mobile/`, with its own `package.json`, lockfile and Gradle project |
+| `kotlin-app/` | Native rewrite in Kotlin, Jetpack Compose and Room |
+| `scripts/build-seeds.mjs` | Builds the prebuilt starter book both Android apps ship |
+| `test/` | Vitest suites for the server, the web client helpers and `public-mobile/src` |
 
----
+## Models and storage
 
-## Pipeline
+| Concern | Capacitor app | Kotlin app |
+|---|---|---|
+| Embeddings | `gemini-embedding-001`, 768 dimensions | same, so seed vectors and query vectors compare |
+| Generation | `gemini-2.5-flash`, thinking budget 0, JSON schema for the plan | same |
+| Passage store | IndexedDB `dailypage`, object store `chunks`, indexed by `bookId` | Room table `chunks`, embedding packed as little-endian float32 |
+| Plan and routine | `localStorage`, keyed by the local calendar day | Room tables `plans`, `plan_items`, `routines`, `day_log` |
+| Gemini key | pasted by the user, kept in `localStorage` | pasted by the user, kept in DataStore |
 
-### A. On book add (one-time per book)
+The embedding model and size must match `assets/seeds/manifest.json`.
+`GeminiModelsTest` in the Kotlin app fails if they drift apart.
+
+## Adding a book
 
 ```
-PDF file
-  → readPdfPages()         per-page text + page number
-  → chunkBook()            paragraph-aware recursive splitter, 800/200
-  → batchEmbed(chunks)     Gemini batchEmbedContents, RETRIEVAL_DOCUMENT
-  → IndexedDB.put(chunks)  { bookId, idx, text, page, embedding: Float32Array }
+PDF on the phone
+  readPdfPages()       per-page text, using the vendored pdf.js
+  chunkPages()         recursive splitter on "\n\n", "\n", ". ", " ", 800 characters with 200 overlap
+  embedBatch()         batchEmbedContents, RETRIEVAL_DOCUMENT, up to 100 texts per call
+  putChunks()          { bookId, idx, page, text, embedding } into IndexedDB
 ```
 
-### B. Morning open (per day)
+This is the Capacitor app's flow.
+The Kotlin app has no PDF import yet and only installs the prebuilt starter book.
+
+The book is saved and shown as soon as its chunks are stored.
+Its cover comes from Open Library's search API afterwards.
+A failed lookup is not cached, and the app asks again for every coverless book at the next launch.
+
+The starter book, Sun Tzu's The Art of War in the public-domain Lionel Giles translation, ships with its chunks and vectors already built.
+Installing it makes no Gemini call.
+
+## Building the day's plan
 
 ```
-1. App boots. If !routine for today → show VoiceSheet.
-2. User speaks: "Today I have gym, two meetings, deep work block at 3pm."
-   → store routine { date, transcript }.
-3. Generate daily plan:
-     hydePassage = LLM("Please write a passage to answer the question…",
-                       question = routine.transcript)
-     queryVec    = embed(hydePassage, RETRIEVAL_QUERY)
-     candidates  = IndexedDB.allChunks(scope = user's books)
-     topK        = cosineTopK(queryVec, candidates, k = 12)
-     actionsJson = LLM(systemPrompt, topK, routine, schema = ActionList5)
-4. Persist daily plan keyed by ISO date in localStorage:
-     dailypage:plan:v2 = { date, items: [{ id, text, bookId, page, sourceQuote, status }] }
-5. Render 5 cards.
+1. The user dictates a short note about the day, or taps Surprise me for a generic one.
+2. HyDE: Gemini writes a hypothetical passage that answers
+   "What are practical, actionable things I should focus on today, given that <note>".
+3. That passage is embedded with RETRIEVAL_QUERY.
+4. Each book is searched on its own, so one book cannot crowd out the rest:
+   keep chunks with cosine >= 0.55, drop boilerplate and garbled OCR,
+   take the best max(6, ceil(14 / books) + 3) per book.
+5. Books are interleaved round robin, best book first, up to 14 candidates.
+6. One passage per book is picked first, then second picks fill up to the day's count.
+7. Gemini writes one action per picked passage and returns { items: [{ action, source_id }] }.
+8. Each action is matched to its passage by source_id. A passage with no action is dropped.
 ```
 
-`Surprise Me` button skips step 1, uses a generic routine `"Mix it up — surprise
-me with a varied set of practical actions."` and re-runs generation.
+The day's count is 5 by default and 3 to 10 in Profile.
+Swapping one card reruns steps 2 to 8 for a single passage, excluding every passage already in the plan.
 
-### C. Per-card buttons
+## Days, carry-over and stats
 
-| Button | Behavior |
+Both apps start a new day at the phone's local midnight.
+
+| Card button | Effect |
 |---|---|
-| ✓ done | mark item `status: 'done'`; persists. Counts toward stats. |
-| ✗ skip | mark `status: 'skipped'`. No regen. |
-| ↻ regen | re-runs daily-gen but excludes this item's chunk + sibling items' chunks. Updates only this card. |
-| → postpone | mark `status: 'postponed'`. On tomorrow's open, this item is **kept** (carryover) and only 4 new ones are generated. Hard cap: an item can postpone at most 2 days. |
+| Done | marks the item done, counts toward stats and the streak |
+| Skip | marks it skipped |
+| Swap | replaces it with an action from a passage not yet in the plan |
+| Postpone | marks it postponed, and tomorrow's plan starts with it as a pending, carried item |
 
----
+An action can be carried at most twice, then it drops out.
+On the first launch of a day, yesterday's plan is rolled up into a per-day log of done, skipped and postponed counts.
+The Stats tab adds today's live counts to the logged days, counting each day once.
+The streak counts consecutive days with at least one done action, starting from yesterday while today is still open.
+The Capacitor app forgives one missed day in any seven, and the Kotlin app one missed day per streak.
 
 ## Prompts
 
-### HyDE expansion (text-out)
-
-Adapted from LlamaIndex `DEFAULT_HYDE_PROMPT` (verbatim from `llama-index-core/llama_index/core/prompts/default_prompts.py`):
+The HyDE prompt is LlamaIndex's `DEFAULT_HYDE_PROMPT`.
 
 ```
 Please write a passage to answer the question
@@ -100,118 +99,23 @@ Try to include as many key details as possible.
 Passage:"""
 ```
 
-Where `{question}` is the user's routine transcript prefixed with
-`"What are practical, actionable things I should focus on today, given that "`.
-
-### Daily 5-action generation (JSON-out)
-
-System:
+The plan prompt starts with these rules, with `{n}` set to the day's count.
 
 ```
-You curate 5 specific actions the user can do TODAY, drawn from passages of books
-they have read. Rules:
-- Output EXACTLY 5 items.
-- Each item must be a single sentence, imperative, second-person ("you"), <= 22 words.
-- Each item MUST cite a passage from the provided sources by its source_id.
-- Pick passages spanning at least 2 different books when possible.
-- Prefer concrete behaviors over abstractions ("text one old friend" not "be social").
-- Match the spirit of the user's today routine.
+You turn book passages into {n} specific actions the user can do TODAY.
+Rules:
+- Output EXACTLY {n} items in the same order as the Required source_ids.
+- For each Required source_id, write ONE action sentence inspired by that passage.
+- Each action: single sentence, imperative, second-person ("you"), <= 22 words.
+- Concrete behaviors over abstractions ("text one old friend" not "be social").
+- Tie each action loosely to the user's today routine, but stay faithful to the passage.
 ```
 
-User:
+It then lists the routine, the numbered sources as `[id] (p.page) "text"`, and the required source ids in order.
+`rag.js` and `PlanGenerator.kt` hold the two copies, and their tests cover the retrieval and the alignment.
 
-```
-Today's routine: {routine.transcript}
+## Free tier budget
 
-Sources:
-[1] {book.title} (p.{chunk.page}) — "{chunk.text}"
-[2] ...
-[12] ...
-
-Return JSON: { items: [{ action, source_id }] }
-```
-
-`responseSchema` enforces shape. We then join `source_id` back to chunk to attach
-`bookId`, `page`, `sourceQuote`.
-
----
-
-## IndexedDB schema
-
-```
-DB: dailypage  (version 1)
-ObjectStore: chunks  (keyPath: id, autoIncrement)
-  Indices:
-    bookId    — for delete-cascade on book removal
-    by_book_idx (bookId, idx) — for ordered iteration if needed
-  Record shape:
-    {
-      id:        auto,
-      bookId:    string,           // matches books[].id in localStorage
-      idx:       number,           // chunk position in book
-      page:      number,           // PDF page number (1-based)
-      text:      string,           // chunk text
-      embedding: Float32Array(768) // gemini-embedding-001 truncated
-    }
-```
-
-We pay one IndexedDB.getAll() per query then cosine in JS. At <10k chunks this is
-sub-50ms on a phone. If we ever exceed, switch to ANN (HNSW via `hnswlib-wasm`).
-
----
-
-## Migration
-
-On first launch after this redesign:
-- If `dailypage:books:v1` has any books → re-chunk + embed each on the next add
-  flow. Existing books surfaced in a banner: "Reindex {N} books to use the new
-  engine — needs Gemini key." Tap → reindex sweep.
-- `dailypage:today:v1` (single-action format) is migrated to a one-shot empty
-  plan; user sees the empty-state.
-- Seed flag `dailypage:seeded:v1` is left alone; we just stop creating seeds.
-
----
-
-## Files
-
-```
-public-mobile/src/services/
-  pdf.js          (modified) — exports readPdfPages(): { pages: [{ page, text }] }
-  chunker.js      (new)      — recursiveSplit(text, { size, overlap })
-  gemini.js       (new)      — embed(), embedBatch(), generate(), generateJson()
-  vectorStore.js  (new)      — open(), putChunks(), deleteByBook(), cosineTopK()
-  rag.js          (new)      — hydePassage(), buildDailyPlan()
-  covers.js       (new)      — fetchCoverUrl(title)
-
-public-mobile/src/state/store.js
-  rewritten — drops seedIfNeeded(), heuristic actions, single-action getToday()
-  adds      — getPlan(today), setPlanItemStatus(id, status), regenItem(id),
-              postponeItem(id), reindexBook(bookId), getApiKey, setApiKey
-
-public-mobile/src/screens/today.js
-  rewritten — header, 5 cards, voice/SurpriseMe buttons, empty + needs-key states
-
-public-mobile/src/screens/add.js
-  modified  — progress bar (chunking → embedding → done)
-
-public-mobile/src/screens/profile.js
-  modified  — Gemini key input, Reindex all, About
-
-public-mobile/src/components/voiceSheet.js (new)
-  bottom-sheet modal for routine intake on open
-```
-
-Files removed: `services/seed.js`, `services/extract.js`, `services/voice.js`
-(superseded by voiceSheet.js).
-
----
-
-## Rate limits / cost notes
-
-Gemini free tier (May 2026):
-- Flash: 1,500 RPD, 15 RPM
-- Embedding: 1,500 RPD, 100 RPM, batch ≤100 contents per call
-
-Worst case a 300-page book makes ~600 chunks → 6 batch calls. Daily generation
-is 1 HyDE call + 1 batchEmbed(1) + 1 generation = 3 calls/day per user. Plenty
-of headroom on free tier.
+A day's plan costs three calls, one HyDE generation, one query embedding and one plan generation.
+A 300-page book makes about 600 chunks, so adding it takes about six batch embedding calls.
+Both fit the Gemini free tier with room to spare.

@@ -187,7 +187,7 @@ It keeps the five highest scorers that are not near-duplicates of each other.
 The root `package.json` holds only the web server and the tooling, so `npm ci` at the root never installs Capacitor.
 It reads PDFs on the device with a vendored copy of pdf.js, splits them into passages, and stores Gemini embeddings in IndexedDB.
 Each morning it can take a short voice note about your day, retrieve matching passages per book, and ask Gemini for that day's actions.
-`docs/ARCHITECTURE.md` describes the retrieval pipeline.
+`docs/ARCHITECTURE.md` describes the retrieval pipeline, carry-over and stats for both Android apps.
 
 ```bash
 cd capacitor-app
