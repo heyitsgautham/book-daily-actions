@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeStats, createBook, dayOfYear, isoDay, pickToday, setTried } from '../src/books.js';
+import { withTimezone } from './helpers/timezone.js';
 
 const NOON = new Date('2026-03-10T12:00:00Z');
 
@@ -37,6 +38,23 @@ describe('dayOfYear', () => {
 
   it('counts the leap day', () => {
     expect(dayOfYear(new Date(2028, 2, 1, 9))).toBe(61);
+  });
+
+  it('rolls over at midnight after the spring daylight saving change', () => {
+    withTimezone('America/New_York', () => {
+      // Clocks went forward on Sunday 8 March 2026 in New York.
+      expect(dayOfYear(new Date(2026, 2, 8, 23, 30))).toBe(67);
+      expect(dayOfYear(new Date(2026, 2, 9, 0, 30))).toBe(68);
+      expect(dayOfYear(new Date(2026, 6, 1, 0, 15))).toBe(182);
+    });
+  });
+
+  it('rolls over at midnight after the autumn daylight saving change', () => {
+    withTimezone('Europe/London', () => {
+      // Clocks went back on Sunday 25 October 2026 in London.
+      expect(dayOfYear(new Date(2026, 9, 25, 23, 45))).toBe(298);
+      expect(dayOfYear(new Date(2026, 9, 26, 0, 5))).toBe(299);
+    });
   });
 });
 

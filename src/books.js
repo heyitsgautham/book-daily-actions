@@ -7,10 +7,12 @@ export function isoDay(date) {
   return date.toISOString().slice(0, 10);
 }
 
-// Day of the year in local time, 1 on January 1st.
+// Day of the year in local time, 1 on January 1st. Counting whole calendar
+// days through Date.UTC keeps a 23-hour daylight saving day from shifting
+// the rollover to 1 a.m. for the rest of the summer.
 export function dayOfYear(date) {
-  const start = new Date(date.getFullYear(), 0, 0);
-  return Math.floor((date - start) / 86400000);
+  const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  return (day - Date.UTC(date.getFullYear(), 0, 0)) / 86400000;
 }
 
 export function createBook({ title, author, pages, actions, now, newId = randomUUID }) {
