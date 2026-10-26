@@ -172,7 +172,47 @@ describe('error responses', () => {
     });
     const res = await request(app).get('/api/stats');
     expect(res.status).toBe(500);
-    expect(res.body).toEqual({ error: 'Internal server error' });
+    expect(res.body).toEqual({ error: 'Internal server error', requestId: expect.any(String) });
     expect(lines.find((l) => l.msg === 'unhandled error').err.message).toBe('disk on fire');
+  });
+});
+
+describe('request ids', () => {
+  it('sends a fresh X-Request-Id and logs the request under it', async () => {
+    const { logger, lines } = captureLogger();
+    ctx = makeTestApp({ logger });
+    const res = await request(ctx.app).get('/api/books');
+    expect(res.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
+    expect(lines[0].req.id).toBe(res.headers['x-request-id']);
+  });
+
+  it("reuses a caller's plain X-Request-Id", async () => {
+    ctx = makeTestApp();
+    const res = await request(ctx.app).get('/api/books').set('X-Request-Id', 'proxy-42.a');
+    expect(res.headers['x-request-id']).toBe('proxy-42.a');
+  });
+
+  it('replaces an X-Request-Id that is too long or has odd characters', async () => {
+    ctx = makeTestApp();
+    for (const bad of ['x'.repeat(129), 'a b', '<script>']) {
+      const res = await request(ctx.app).get('/api/books').set('X-Request-Id', bad);
+      expect(res.headers['x-request-id']).not.toBe(bad);
+      expect(res.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
+    }
+  });
+
+  it('puts the request id in a 500 body so a user can quote it', async () => {
+    const { logger, lines } = captureLogger();
+    ctx = makeTestApp({ logger });
+    const store = {
+      file: ctx.store.file,
+      load() {
+        throw new Error('disk on fire');
+      },
+    };
+    const app = createApp({ store, uploadDir: ctx.uploadDir, logger });
+    const res = await request(app).get('/api/stats').set('X-Request-Id', 'trace-1');
+    expect(res.body.requestId).toBe('trace-1');
+    expect(lines.find((l) => l.msg === 'unhandled error').req.id).toBe('trace-1');
   });
 });

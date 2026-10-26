@@ -2,6 +2,7 @@
 // PDF parser, clock) is passed in, so tests can run the real routes against a
 // temporary directory.
 
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import express from 'express';
 import multer from 'multer';
@@ -21,6 +22,17 @@ import { parsePdfBuffer } from './pdf.js';
 
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
+// A caller's X-Request-Id is reused when it is short and plain, so a proxy's
+// id lines up with ours. Anything else gets a fresh UUID.
+const REQUEST_ID = /^[\w.:-]{1,128}$/;
+
+export function requestId(req, res) {
+  const incoming = req.headers['x-request-id'];
+  const id = typeof incoming === 'string' && REQUEST_ID.test(incoming) ? incoming : randomUUID();
+  res.setHeader('X-Request-Id', id);
+  return id;
+}
+
 export function createApp({
   store,
   uploadDir,
@@ -38,6 +50,7 @@ export function createApp({
   app.use(
     pinoHttp({
       logger,
+      genReqId: requestId,
       // Container health probes hit this every few seconds.
       autoLogging: { ignore: (req) => req.url === '/healthz' },
     }),
@@ -101,7 +114,7 @@ export function createApp({
       }
       if (err instanceof ShelfReadError) return next(err);
       req.log.error({ err, file: req.file.originalname }, 'PDF processing failed');
-      res.status(500).json({ error: err.message || 'Failed to process PDF' });
+      res.status(500).json({ error: err.message || 'Failed to process PDF', requestId: req.id });
     } finally {
       // The upload is only needed while parsing, whatever the outcome.
       fs.rm(req.file.path, { force: true }, () => {});
@@ -174,7 +187,7 @@ export function createApp({
       return res.status(err.status).json({ error: err.message });
     }
     req.log.error({ err }, 'unhandled error');
-    res.status(500).json({ error: 'Internal server error' });
+    res.status(500).json({ error: 'Internal server error', requestId: req.id });
   });
 
   return app;

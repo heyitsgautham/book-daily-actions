@@ -202,7 +202,7 @@ describe('POST /api/books', () => {
       .post('/api/books')
       .attach('pdf', Buffer.from('%PDF-1.4 truncated'), 'broken.pdf');
     expect(res.status).toBe(500);
-    expect(res.body).toEqual({ error: 'bad XRef entry' });
+    expect(res.body).toEqual({ error: 'bad XRef entry', requestId: expect.any(String) });
   });
 
   it('deletes the temporary upload whether parsing succeeds or fails', async () => {

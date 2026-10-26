@@ -104,6 +104,9 @@ Markdown, HTML and CSS are formatted by hand.
 
 All responses are JSON.
 Errors come back as `{ "error": "message" }` with a 4xx or 5xx status.
+Every response carries an `X-Request-Id` header, and each log line for that request has the same id under `req.id`.
+The server reuses a caller's `X-Request-Id` when it is 1 to 128 letters, digits or `_.:-`, and makes a UUID otherwise.
+A 500 body also includes `requestId`, so a user can quote it when reporting a failure.
 
 | Method | Path | What it does |
 |---|---|---|
