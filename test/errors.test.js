@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { Writable } from 'node:stream';
 import request from 'supertest';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import { createLogger } from '../src/logger.js';
 import { makePdf } from './helpers/makePdf.js';
@@ -269,7 +269,9 @@ describe('upload rate limit', () => {
     expect(limited.status).toBe(429);
     expect(limited.body).toEqual({ error: 'Too many uploads. Wait a minute and try again.' });
     expect(limited.headers['ratelimit-policy']).toMatch(/^"2-in-1min"; q=2; w=60/);
-    expect(fs.readdirSync(ctx.uploadDir)).toEqual([]);
+    // The two accepted uploads delete their temp files asynchronously. A
+    // refused upload never reaches multer, so nothing is left once they finish.
+    await vi.waitFor(() => expect(fs.readdirSync(ctx.uploadDir)).toEqual([]));
     expect(lines.find((l) => l.msg === 'upload rate limit hit')).toMatchObject({ limit: 2 });
   });
 
