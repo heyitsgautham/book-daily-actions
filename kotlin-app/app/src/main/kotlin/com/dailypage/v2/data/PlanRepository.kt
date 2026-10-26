@@ -28,16 +28,25 @@ class PlanRepository(
         db.planDao().updateItem(updated)
     }
 
-    suspend fun rollupYesterday(yesterday: String = clock().minusDays(1).toString()) {
-        val items = db.planDao().itemsForDateOnce(yesterday)
-        if (items.isEmpty()) return
-        val log = com.dailypage.v2.data.model.DayLog(
-            date = yesterday,
-            done = items.count { it.status == PlanItemStatus.DONE },
-            skipped = items.count { it.status == PlanItemStatus.SKIPPED },
-            postponed = items.count { it.status == PlanItemStatus.POSTPONED }
-        )
-        db.dayLogDao().upsert(log)
+    /**
+     * Copies the counts of every past day's plan that is not in the day log
+     * yet. Checking only yesterday lost any day whose next day the app was
+     * not opened, and with it that day's stats and streak.
+     */
+    suspend fun rollupPastDays() {
+        val logged = db.dayLogDao().all().map { it.date }.toSet()
+        for (date in db.planDao().datesBefore(today())) {
+            if (date in logged) continue
+            val items = db.planDao().itemsForDateOnce(date)
+            if (items.isEmpty()) continue
+            val log = com.dailypage.v2.data.model.DayLog(
+                date = date,
+                done = items.count { it.status == PlanItemStatus.DONE },
+                skipped = items.count { it.status == PlanItemStatus.SKIPPED },
+                postponed = items.count { it.status == PlanItemStatus.POSTPONED }
+            )
+            db.dayLogDao().upsert(log)
+        }
     }
 
     /** Generate today's plan via the LLM, persisting it on success. */

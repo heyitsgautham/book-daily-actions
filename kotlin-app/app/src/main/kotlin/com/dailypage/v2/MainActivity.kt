@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
         // First-run: load seeds + roll up yesterday on a background scope.
         CoroutineScope(Dispatchers.IO).launch {
             container.seedLoader.loadAll()
-            container.planRepo.rollupYesterday()
+            container.planRepo.rollupPastDays()
         }
 
         setContent {

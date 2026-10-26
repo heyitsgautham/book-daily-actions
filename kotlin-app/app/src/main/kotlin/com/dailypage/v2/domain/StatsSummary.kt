@@ -5,7 +5,7 @@ import com.dailypage.v2.data.model.PlanItem
 import com.dailypage.v2.data.model.PlanItemStatus
 
 // Totals for the Stats tab. Past days come from the day log, which
-// PlanRepository.rollupYesterday fills on the first launch of each day.
+// PlanRepository.rollupPastDays fills when the app starts.
 // Today is not in the log yet, so its plan items are counted directly.
 object StatsSummary {
     data class Totals(val done: Int, val skipped: Int, val postponed: Int, val activeDays: Int)

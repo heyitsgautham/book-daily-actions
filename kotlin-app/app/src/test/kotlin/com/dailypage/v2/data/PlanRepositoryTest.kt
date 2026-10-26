@@ -4,6 +4,7 @@ import com.dailypage.v2.data.db.DailyPageDb
 import com.dailypage.v2.data.db.DayLogDao
 import com.dailypage.v2.data.db.PlanDao
 import com.dailypage.v2.data.db.RoutineDao
+import com.dailypage.v2.data.model.DayLog
 import com.dailypage.v2.data.model.PlanItem
 import com.dailypage.v2.data.model.PlanItemStatus
 import com.dailypage.v2.rag.GeminiClient
@@ -88,14 +89,21 @@ class PlanRepositoryTest {
         coVerify(exactly = 0) { planDao.itemsForDateOnce("2026-03-09") }
     }
 
-    @Test fun rollup_logs_the_day_before_the_injected_clock() = runTest {
-        coEvery { planDao.itemsForDateOnce("2026-03-09") } returns listOf(
-            item("a", "2026-03-09", PlanItemStatus.DONE),
-            item("b", "2026-03-09", PlanItemStatus.POSTPONED, postpones = 1)
+    @Test fun rollup_logs_every_past_plan_missing_from_the_log() = runTest {
+        // The app was last opened on the 7th, so the 7th and 8th never rolled up.
+        coEvery { dayLogDao.all() } returns listOf(DayLog("2026-03-06", done = 1))
+        coEvery { planDao.datesBefore("2026-03-10") } returns listOf("2026-03-06", "2026-03-07", "2026-03-08")
+        coEvery { planDao.itemsForDateOnce("2026-03-07") } returns listOf(
+            item("a", "2026-03-07", PlanItemStatus.DONE),
+            item("b", "2026-03-07", PlanItemStatus.POSTPONED, postpones = 1)
         )
-        repo().rollupYesterday()
-        coVerify {
-            dayLogDao.upsert(com.dailypage.v2.data.model.DayLog("2026-03-09", done = 1, skipped = 0, postponed = 1))
-        }
+        coEvery { planDao.itemsForDateOnce("2026-03-08") } returns listOf(item("c", "2026-03-08", PlanItemStatus.SKIPPED))
+
+        repo().rollupPastDays()
+
+        coVerify(exactly = 1) { dayLogDao.upsert(DayLog("2026-03-07", done = 1, skipped = 0, postponed = 1)) }
+        coVerify(exactly = 1) { dayLogDao.upsert(DayLog("2026-03-08", done = 0, skipped = 1, postponed = 0)) }
+        coVerify(exactly = 0) { dayLogDao.upsert(match { it.date == "2026-03-06" }) }
+        coVerify(exactly = 0) { planDao.itemsForDateOnce("2026-03-06") }
     }
 }

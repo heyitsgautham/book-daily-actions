@@ -64,6 +64,9 @@ interface PlanDao {
     @Query("SELECT * FROM plans ORDER BY date DESC LIMIT 1")
     suspend fun latest(): PlanEntity?
 
+    @Query("SELECT date FROM plans WHERE date < :today ORDER BY date")
+    suspend fun datesBefore(today: String): List<String>
+
     @Query("SELECT * FROM plan_items WHERE plan_date = :date ORDER BY order_index")
     fun itemsForDate(date: String): Flow<List<PlanItem>>
 

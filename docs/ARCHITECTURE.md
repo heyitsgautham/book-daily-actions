@@ -79,7 +79,7 @@ Both apps start a new day at the phone's local midnight.
 | Postpone | marks it postponed, and tomorrow's plan starts with it as a pending, carried item |
 
 An action can be carried at most twice, then it drops out.
-On the first launch of a day, yesterday's plan is rolled up into a per-day log of done, skipped and postponed counts.
+When the app starts, every past day's plan not yet logged is rolled up into a per-day log of done, skipped and postponed counts.
 The Stats tab adds today's live counts to the logged days, counting each day once.
 The streak counts consecutive days with at least one done action, starting from yesterday while today is still open.
 The Capacitor app forgives one missed day in any seven, and the Kotlin app one missed day per streak.
