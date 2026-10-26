@@ -5,18 +5,31 @@ import com.dailypage.v2.data.model.PlanEntity
 import com.dailypage.v2.data.model.PlanItem
 import com.dailypage.v2.data.model.PlanItemStatus
 import com.dailypage.v2.data.model.Routine
+import com.dailypage.v2.domain.CalendarDay
 import com.dailypage.v2.domain.CarryOver
 import com.dailypage.v2.rag.GeminiClient
 import com.dailypage.v2.rag.PlanGenerator
 import java.time.LocalDate
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.onEach
 
 class PlanRepository(
     private val db: DailyPageDb,
     private val generator: PlanGenerator,
     private val clock: () -> LocalDate = { LocalDate.now() }
 ) {
-    fun todayItems(): Flow<List<PlanItem>> = db.planDao().itemsForDate(today())
+    /**
+     * Today's plan, following the calendar day. When the day changes while the
+     * app is open, the past day is logged first, so the streak and stats count
+     * it, and then the new day's plan, empty until generated, takes over.
+     * Rolling up is idempotent, so doing it again for the first day is harmless.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun todayItems(pollMs: Long = CalendarDay.POLL_MS): Flow<List<PlanItem>> = CalendarDay.changes(clock, pollMs)
+        .onEach { rollupPastDays() }
+        .flatMapLatest { db.planDao().itemsForDate(it.toString()) }
 
     suspend fun loadOrEmpty(date: String): List<PlanItem> = db.planDao().itemsForDateOnce(date)
 

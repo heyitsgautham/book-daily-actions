@@ -15,6 +15,12 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import java.time.LocalDate
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -87,6 +93,31 @@ class PlanRepositoryTest {
         assertEquals(listOf("carried"), items.map { it.id })
         assertEquals(PlanItemStatus.DONE, items.single().status)
         coVerify(exactly = 0) { planDao.itemsForDateOnce("2026-03-09") }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun todays_plan_moves_to_the_new_day_at_midnight_and_logs_the_old_one() = runTest {
+        var now = today
+        val tenth = listOf(item("a", "2026-03-10", PlanItemStatus.DONE))
+        every { planDao.itemsForDate("2026-03-10") } returns flowOf(tenth)
+        every { planDao.itemsForDate("2026-03-11") } returns flowOf(emptyList())
+        coEvery { dayLogDao.all() } returns emptyList()
+        coEvery { planDao.datesBefore("2026-03-10") } returns emptyList()
+        coEvery { planDao.datesBefore("2026-03-11") } returns listOf("2026-03-10")
+        coEvery { planDao.itemsForDateOnce("2026-03-10") } returns tenth
+        val seen = mutableListOf<List<PlanItem>>()
+        val repo = PlanRepository(db, generator, clock = { now })
+
+        backgroundScope.launch { repo.todayItems(pollMs = 1_000).toList(seen) }
+        runCurrent()
+        assertEquals(listOf(tenth), seen)
+
+        // The app stays open past midnight.
+        now = today.plusDays(1)
+        advanceTimeBy(1_001)
+        assertEquals(listOf(tenth, emptyList<PlanItem>()), seen)
+        coVerify(exactly = 1) { dayLogDao.upsert(DayLog("2026-03-10", done = 1, skipped = 0, postponed = 0)) }
     }
 
     @Test fun rollup_logs_every_past_plan_missing_from_the_log() = runTest {
