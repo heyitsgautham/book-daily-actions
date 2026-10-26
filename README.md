@@ -111,6 +111,7 @@ A 500 body also includes `requestId`, so a user can quote it when reporting a fa
 | Method | Path | What it does |
 |---|---|---|
 | GET | `/healthz` | `200 {status: "ok"}` while the shelf file is readable and writable, `503` otherwise |
+| GET | `/metrics` | Prometheus text format, see below |
 | GET | `/api/books` | All books, newest first |
 | POST | `/api/books` | Multipart upload with field `pdf`, plus optional `title` and `author` |
 | GET | `/api/books/:id` | One book |
@@ -121,6 +122,20 @@ A 500 body also includes `requestId`, so a user can quote it when reporting a fa
 
 `POST /api/books` answers 400 for a missing file or a title over 300 characters, 413 for a PDF over 50 MB, 415 for a file without a `%PDF-` header, and 422 for a damaged or password-protected PDF or one whose text has no usable sentences.
 
+### Metrics
+
+`GET /metrics` serves these series, each labeled `service="dailypage"`.
+
+| Series | Labels | What it counts |
+|---|---|---|
+| `http_requests_total` | `method`, `route`, `status` | Requests, where `route` is the Express pattern such as `/api/books/:id`, `static` or `unmatched` |
+| `http_request_duration_seconds` | `method`, `route` | Request duration histogram, buckets from 5 ms to 30 s |
+| `dailypage_uploads_total` | `outcome` | PDF uploads that were `added`, `rejected` with a 4xx, or `failed` with a 5xx |
+| `dailypage_unhandled_errors_total` | | Errors that reached the error handler as a 500 |
+| `process_*`, `nodejs_*` | | CPU, memory, event loop lag and GC from prom-client's default collectors |
+
+Health probes and scrapes of `/healthz` and `/metrics` stay out of the request log.
+
 ## Architecture
 
 ```
@@ -130,6 +145,7 @@ src/
   config.js            zod schema for environment variables
   validation.js        zod schemas for request bodies, PDF signature check
   logger.js            pino logger
+  metrics.js           prom-client registry, request and upload counters
   pdf.js               pdf-parse wrapper
   extract.js           action sentence scoring and title guessing
   books.js             book creation, tried toggling, today's pick, stats
@@ -138,7 +154,7 @@ public/                web client, plain HTML, CSS and JavaScript
 test/                  Vitest suites, helpers build temp apps and in-memory PDFs
 ```
 
-`createApp` takes its store, upload folder, PDF parser, clock and logger as arguments.
+`createApp` takes its store, upload folder, PDF parser, clock, logger and metrics as arguments.
 Production wires the real ones in `server.js`, and tests pass temporary folders and fakes.
 
 `extract.js` scores each sentence up for action verbs, advice phrases, time markers and a readable length, and down for questions, anecdotes and figure references.

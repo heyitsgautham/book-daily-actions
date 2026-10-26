@@ -11,6 +11,7 @@ import { computeStats, createBook, pickToday, setTried } from './books.js';
 import { ShelfReadError } from './bookStore.js';
 import { extractActions, guessTitle } from './extract.js';
 import { createLogger } from './logger.js';
+import { createMetrics } from './metrics.js';
 import {
   ValidationError,
   looksLikePdf,
@@ -41,6 +42,7 @@ export function createApp({
   now = () => new Date(),
   logger = createLogger({ level: 'silent' }),
   maxUploadBytes = MAX_UPLOAD_BYTES,
+  metrics = createMetrics(),
 }) {
   fs.mkdirSync(uploadDir, { recursive: true });
   const startedAt = Date.now();
@@ -51,10 +53,11 @@ export function createApp({
     pinoHttp({
       logger,
       genReqId: requestId,
-      // Container health probes hit this every few seconds.
-      autoLogging: { ignore: (req) => req.url === '/healthz' },
+      // Health probes and metric scrapes hit these every few seconds.
+      autoLogging: { ignore: (req) => req.url === '/healthz' || req.url === '/metrics' },
     }),
   );
+  app.use(metrics.middleware);
   app.use(express.json({ limit: '2mb' }));
   if (staticDir) app.use(express.static(staticDir));
 
@@ -81,7 +84,21 @@ export function createApp({
     res.json({ status: 'ok', uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000) });
   });
 
-  app.post('/api/books', upload.single('pdf'), async (req, res, next) => {
+  app.get('/metrics', async (req, res) => {
+    res.set('Content-Type', metrics.registry.contentType).send(await metrics.registry.metrics());
+  });
+
+  // Counts every upload attempt once answered, including ones multer rejects
+  // before the handler runs, such as a file over the size limit.
+  const countUpload = (req, res, next) => {
+    res.on('finish', () => {
+      const status = res.statusCode;
+      metrics.upload(status < 400 ? 'added' : status < 500 ? 'rejected' : 'failed');
+    });
+    next();
+  };
+
+  app.post('/api/books', countUpload, upload.single('pdf'), async (req, res, next) => {
     if (!req.file) return res.status(400).json({ error: 'No PDF uploaded' });
     try {
       const fields = parseOrThrow(uploadFieldsSchema, req.body);
@@ -191,6 +208,7 @@ export function createApp({
       return res.status(err.status).json({ error: err.message });
     }
     req.log.error({ err }, 'unhandled error');
+    metrics.unhandledError();
     res.status(500).json({ error: 'Internal server error', requestId: req.id });
   });
 

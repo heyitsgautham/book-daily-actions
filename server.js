@@ -3,6 +3,7 @@ import { createApp } from './src/app.js';
 import { createBookStore } from './src/bookStore.js';
 import { loadConfig } from './src/config.js';
 import { createLogger } from './src/logger.js';
+import { createMetrics } from './src/metrics.js';
 
 const ROOT = import.meta.dirname;
 
@@ -21,6 +22,7 @@ const app = createApp({
   uploadDir: config.uploadDir,
   staticDir: path.join(ROOT, 'public'),
   logger,
+  metrics: createMetrics({ processMetrics: true }),
 });
 
 const server = app.listen(config.port, config.host, () => {
