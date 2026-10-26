@@ -1,6 +1,16 @@
+import { createRequire } from 'node:module';
 // The package entry point runs a debug harness when it has no parent module,
 // which is always the case under ESM, so import the library file directly.
 import pdfParse from 'pdf-parse/lib/pdf-parse.js';
+
+// pdf-parse runs its bundled pdf.js 1.10 inside this process, and require()
+// hands back the same instance it uses. With isEvalSupported on, pdf.js may
+// compile PostScript functions from an uploaded PDF with new Function. Text
+// extraction never needs that, so turn it off rather than trust 2017's parser.
+export const PDFJS = createRequire(import.meta.url)(
+  'pdf-parse/lib/pdf.js/v1.10.100/build/pdf.js',
+).PDFJS;
+PDFJS.isEvalSupported = false;
 
 // The upload had a PDF header but pdf.js could not read it: truncated,
 // damaged or password-protected. That is a problem with the file, not the

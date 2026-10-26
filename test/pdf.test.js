@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
-import { afterEach, describe, expect, it } from 'vitest';
-import { PdfReadError, parsePdfBuffer } from '../src/pdf.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PDFJS, PdfReadError, parsePdfBuffer } from '../src/pdf.js';
 import { makePdf } from './helpers/makePdf.js';
 import { makeTestApp } from './helpers/tmpApp.js';
 
@@ -38,6 +38,18 @@ describe('parsePdfBuffer', () => {
       expect(parsed.text).toContain('Write down three priorities');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('turns off code generation in the pdf.js that parses uploads', async () => {
+    expect(PDFJS.isEvalSupported).toBe(false);
+    const ctor = vi.spyOn(globalThis, 'Function');
+    try {
+      const parsed = await parsePdfBuffer(makePdf(LINES));
+      expect(parsed.text).toContain('Write down three priorities');
+      expect(ctor).not.toHaveBeenCalled();
+    } finally {
+      ctor.mockRestore();
     }
   });
 
