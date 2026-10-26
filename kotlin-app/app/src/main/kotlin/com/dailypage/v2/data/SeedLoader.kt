@@ -1,16 +1,14 @@
 package com.dailypage.v2.data
 
 import android.content.Context
-import android.util.Base64
 import com.dailypage.v2.data.db.DailyPageDb
 import com.dailypage.v2.data.model.Book
 import com.dailypage.v2.data.model.Chunk
-import com.dailypage.v2.rag.Embeddings
+import java.util.Base64
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -55,40 +53,8 @@ class SeedLoader(private val ctx: Context, private val db: DailyPageDb) {
     }
 
     private suspend fun loadOne(entry: SeedManifestEntry) {
-        val seed = ctx.assets.open(entry.seedPath.removePrefix("assets/")).use { it.readBytes() }
-        val root = json.parseToJsonElement(String(seed)).jsonObject
-        val dim = root["dim"]?.jsonPrimitive?.content?.toIntOrNull() ?: 768
-        val b64 = root["embeddings"]?.jsonPrimitive?.content.orEmpty()
-        val packed = Base64.decode(b64, Base64.DEFAULT)
-        val chunkArr = root["chunks"]?.jsonArray.orEmpty()
-        val bookId = "seed:${entry.slug}"
-        val coverUri = "asset://${entry.coverPath}"
-        val book = Book(
-            id = bookId,
-            title = entry.title,
-            author = entry.author,
-            pages = entry.pages,
-            coverUrl = coverUri,
-            indexed = true,
-            seedSlug = entry.slug,
-            chunkCount = chunkArr.size
-        )
-        val chunks = chunkArr.mapIndexed { i, el ->
-            val obj = el.jsonObject
-            val text = obj["text"]?.jsonPrimitive?.content.orEmpty()
-            val page = obj["page"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0
-            val start = i * dim * 4
-            val end = start + dim * 4
-            val vecBytes = packed.copyOfRange(start, end)
-            // Re-pack to ensure little-endian (decoded already is, but normalize):
-            Chunk(
-                id = UUID.randomUUID().toString(),
-                bookId = bookId,
-                text = text,
-                page = page,
-                embedding = vecBytes
-            )
-        }
+        val seed = ctx.assets.open(entry.seedPath.removePrefix("assets/")).use { String(it.readBytes()) }
+        val (book, chunks) = parseSeed(seed, entry)
         db.bookDao().upsert(book)
         db.chunkDao().insertAll(chunks)
     }
@@ -111,4 +77,51 @@ class SeedLoader(private val ctx: Context, private val db: DailyPageDb) {
     }
 
     fun manifest(): List<SeedManifestEntry> = parseManifest()
+
+    companion object {
+        /**
+         * Turns one seed file into its book and chunks. Each chunk gets its
+         * slice of the packed vectors, so a seed whose vectors do not cover
+         * every chunk is rejected with a message instead of crashing the
+         * startup load on an out-of-range copy.
+         */
+        fun parseSeed(
+            text: String,
+            entry: SeedManifestEntry,
+            newId: () -> String = { UUID.randomUUID().toString() }
+        ): Pair<Book, List<Chunk>> {
+            val root = Json.parseToJsonElement(text).jsonObject
+            val dim = root["dim"]?.jsonPrimitive?.content?.toIntOrNull() ?: 768
+            val b64 = root["embeddings"]?.jsonPrimitive?.content.orEmpty()
+            // The MIME decoder skips line breaks, as android.util.Base64 did.
+            val packed = Base64.getMimeDecoder().decode(b64)
+            val chunkArr = root["chunks"]?.jsonArray.orEmpty()
+            val bytesPerVector = dim * 4
+            require(packed.size == chunkArr.size * bytesPerVector) {
+                "Seed ${entry.slug} has ${chunkArr.size} chunks but ${packed.size / bytesPerVector} vectors of $dim floats"
+            }
+            val bookId = "seed:${entry.slug}"
+            val book = Book(
+                id = bookId,
+                title = entry.title,
+                author = entry.author,
+                pages = entry.pages,
+                coverUrl = "asset://${entry.coverPath}",
+                indexed = true,
+                seedSlug = entry.slug,
+                chunkCount = chunkArr.size
+            )
+            val chunks = chunkArr.mapIndexed { i, el ->
+                val obj = el.jsonObject
+                Chunk(
+                    id = newId(),
+                    bookId = bookId,
+                    text = obj["text"]?.jsonPrimitive?.content.orEmpty(),
+                    page = obj["page"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0,
+                    embedding = packed.copyOfRange(i * bytesPerVector, (i + 1) * bytesPerVector)
+                )
+            }
+            return book to chunks
+        }
+    }
 }
