@@ -11,7 +11,7 @@ vi.mock('../../public-mobile/src/services/vectorStore.js', () => ({
 
 const gemini = await import('../../public-mobile/src/services/gemini.js');
 const { cosineTopK } = await import('../../public-mobile/src/services/vectorStore.js');
-const { buildDailyPlan } = await import('../../public-mobile/src/services/rag.js');
+const { alignToSources, buildDailyPlan } = await import('../../public-mobile/src/services/rag.js');
 
 const text = (s) => `${s} is a passage long enough to be a real chunk of advice from the book.`;
 const chunk = (bookId, n, score) => ({
@@ -103,10 +103,24 @@ describe('buildDailyPlan', () => {
     expect(cosineTopK.mock.calls.every((c) => c[2]?.[0] === 'B')).toBe(true);
   });
 
-  it('keeps one item per source even when Gemini returns too few', async () => {
+  it('drops sources Gemini wrote nothing for instead of showing blank cards', async () => {
     gemini.generateJson.mockResolvedValue({ items: [{ action: 'Only one', source_id: 1 }] });
     const plan = await buildDailyPlan({ routineTranscript: 'x', count: 3 });
-    expect(plan.items.map((i) => i.action)).toEqual(['Only one', '', '']);
+    expect(plan.items.map((i) => i.action)).toEqual(['Only one']);
+  });
+
+  it('puts each action on the passage named by its source_id', async () => {
+    gemini.generateJson.mockResolvedValue({
+      items: [
+        { action: 'From the second source.', source_id: 2 },
+        { action: 'From the first source.', source_id: 1 },
+      ],
+    });
+    const plan = await buildDailyPlan({ routineTranscript: 'x', count: 2 });
+    expect(plan.items.map((i) => [i.chunkId, i.action])).toEqual([
+      ['A-1', 'From the first source.'],
+      ['B-1', 'From the second source.'],
+    ]);
   });
 
   it('fails clearly on an empty shelf', async () => {
@@ -115,5 +129,36 @@ describe('buildDailyPlan', () => {
       'No book chunks available. Add a book first.',
     );
     expect(gemini.generateJson).not.toHaveBeenCalled();
+  });
+});
+
+describe('alignToSources', () => {
+  const sources = [1, 2, 3].map((sid) => ({ sid, chunk: chunk('A', sid, 0.9) }));
+
+  it('falls back to position when the reply has no source_ids', () => {
+    const items = alignToSources(
+      { items: [{ action: 'First.' }, { action: 'Second.' }] },
+      sources,
+      3,
+    );
+    expect(items.map((i) => [i.chunkId, i.action])).toEqual([
+      ['A-1', 'First.'],
+      ['A-2', 'Second.'],
+    ]);
+  });
+
+  it('ignores a reply that is not a list of items', () => {
+    expect(alignToSources({ items: 'nope' }, sources, 3)).toEqual([]);
+    expect(alignToSources(null, sources, 3)).toEqual([]);
+  });
+
+  it('keeps the first action given for a repeated source_id', () => {
+    const raw = {
+      items: [
+        { action: 'Keep me.', source_id: 1 },
+        { action: 'Not me.', source_id: 1 },
+      ],
+    };
+    expect(alignToSources(raw, sources, 3).map((i) => i.action)).toEqual(['Keep me.']);
   });
 });

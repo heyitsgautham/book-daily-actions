@@ -153,17 +153,35 @@ Required source_ids in order: ${requiredIds}
 Return JSON: { items: [{ action, source_id }] }. Exactly ${count} items, one per Required source_id, in that order.`;
 
   const raw = await generateJson(userPrompt, SCHEMA, { temperature: 0.7, maxTokens: 1200 });
-  const llmItems = raw.items || [];
-  // Align by position to `sources` so we always end up with one per Required source.
-  const items = sources.slice(0, count).map((src, i) => {
-    const it = llmItems[i] || {};
-    return {
-      action: String(it.action || '').trim(),
-      chunkId: src.chunk.id,
-      bookId: src.chunk.bookId,
-      page: src.chunk.page,
-      sourceQuote: src.chunk.text.slice(0, 300),
-    };
-  });
-  return { transcript, items };
+  return { transcript, items: alignToSources(raw, sources, count) };
+}
+
+// Pairs each pre-picked source with the action the model wrote for it,
+// matching on source_id so a reordered or partial reply still lands each
+// action on its own passage. Only a reply with no usable source_ids falls
+// back to position. A source with no action is dropped instead of becoming
+// an empty card.
+export function alignToSources(raw, sources, count) {
+  const llmItems = Array.isArray(raw?.items)
+    ? raw.items.filter((it) => it && typeof it === 'object')
+    : [];
+  const bySourceId = new Map();
+  for (const it of llmItems) {
+    const sid = Number(it.source_id);
+    if (Number.isInteger(sid) && !bySourceId.has(sid)) bySourceId.set(sid, it);
+  }
+  const matchById = sources.some((src) => bySourceId.has(src.sid));
+  return sources
+    .slice(0, count)
+    .map((src, i) => {
+      const it = (matchById ? bySourceId.get(src.sid) : llmItems[i]) || {};
+      return {
+        action: String(it.action || '').trim(),
+        chunkId: src.chunk.id,
+        bookId: src.chunk.bookId,
+        page: src.chunk.page,
+        sourceQuote: src.chunk.text.slice(0, 300),
+      };
+    })
+    .filter((item) => item.action);
 }

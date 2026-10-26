@@ -10,9 +10,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 // Port of public-mobile/src/services/rag.js. HyDE expansion → embed →
 // per-book top-K retrieval round-robin → LLM action generation with
@@ -145,25 +146,51 @@ class PlanGenerator(private val gemini: GeminiClient, private val boilerplateGua
         return GeminiClient.Result.Ok(alignToSources(date, resp, sources, count))
     }
 
-    private fun alignToSources(date: String, resp: JsonObject, sources: List<Pair<Int, Chunk>>, count: Int): List<PlanItem> {
-        val llmItems = resp["items"]?.jsonArray ?: return emptyList()
-        return sources.take(count).mapIndexed { i, (_, chunk) ->
-            val action = llmItems.getOrNull(i)?.jsonObject?.get("action")?.jsonPrimitive?.content?.trim() ?: ""
-            PlanItem(
-                id = UUID.randomUUID().toString(),
-                planDate = date,
-                orderIndex = i,
-                action = action,
-                bookId = chunk.bookId,
-                page = chunk.page,
-                chunkId = chunk.id,
-                sourceQuote = chunk.text.take(300),
-                status = PlanItemStatus.PENDING
-            )
-        }
-    }
-
     companion object {
+        /**
+         * Pairs each pre-picked source with the action the model wrote for it.
+         * Items are matched by their source_id, so a reply that reorders or
+         * skips items still lands each action on the passage it came from.
+         * Only a reply with no usable source_ids falls back to position.
+         * A source the model wrote nothing for is dropped rather than shown
+         * as an empty card.
+         */
+        fun alignToSources(
+            date: String,
+            resp: JsonObject,
+            sources: List<Pair<Int, Chunk>>,
+            count: Int,
+            newId: () -> String = { UUID.randomUUID().toString() }
+        ): List<PlanItem> {
+            val llmItems = resp["items"]?.jsonArray?.mapNotNull { it as? JsonObject } ?: return emptyList()
+            val bySourceId = LinkedHashMap<Int, JsonObject>()
+            for (item in llmItems) {
+                val sid = (item["source_id"] as? JsonPrimitive)?.intOrNull ?: continue
+                bySourceId.putIfAbsent(sid, item)
+            }
+            val knownIds = sources.map { it.first }.toSet()
+            val matchById = bySourceId.keys.any { it in knownIds }
+            return sources.take(count)
+                .mapIndexedNotNull { i, (sid, chunk) ->
+                    val item = if (matchById) bySourceId[sid] else llmItems.getOrNull(i)
+                    val action = (item?.get("action") as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
+                    if (action.isEmpty()) null else chunk to action
+                }
+                .mapIndexed { i, (chunk, action) ->
+                    PlanItem(
+                        id = newId(),
+                        planDate = date,
+                        orderIndex = i,
+                        action = action,
+                        bookId = chunk.bookId,
+                        page = chunk.page,
+                        chunkId = chunk.id,
+                        sourceQuote = chunk.text.take(300),
+                        status = PlanItemStatus.PENDING
+                    )
+                }
+        }
+
         fun hyde(question: String) = """Please write a passage to answer the question
 Try to include as many key details as possible.
 
