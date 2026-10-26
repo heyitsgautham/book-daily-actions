@@ -472,6 +472,35 @@ describe('removeBook', () => {
 });
 
 describe('routine and plan edits', () => {
+  it('keeps the actions carried from yesterday when the morning routine is recorded', async () => {
+    const yesterday = {
+      date: '2026-03-09',
+      items: [item('later', { status: 'postponed' }), item('done', { status: 'done' })],
+    };
+    const { store, rag } = await loadStore({ [PLAN_KEY]: JSON.stringify(yesterday) });
+    rag.buildDailyPlan.mockResolvedValue(built(4));
+    // The Today screen renders first, which carries the postponed item into a shell.
+    expect(store.getPlanShell().items.map((it) => it.id)).toEqual(['later']);
+    store.setRoutine('Two meetings and a long run.');
+    const plan = await store.generateTodayPlan();
+    expect(plan.items[0]).toMatchObject({ id: 'later', carried: true, status: 'pending' });
+    expect(plan.items).toHaveLength(5);
+    expect(rag.buildDailyPlan.mock.calls[0][0].count).toBe(4);
+  });
+
+  it('re-dictating later in the day rebuilds only the fresh actions', async () => {
+    const today = {
+      date: '2026-03-10',
+      items: [item('kept', { carried: true }), item('fresh-1'), item('fresh-2')],
+    };
+    const { store, rag } = await loadStore({ [PLAN_KEY]: JSON.stringify(today) });
+    rag.buildDailyPlan.mockResolvedValue(built(4));
+    store.setRoutine('Changed my mind.');
+    const plan = await store.generateTodayPlan();
+    expect(plan.items.map((it) => it.id)[0]).toBe('kept');
+    expect(plan.items.map((it) => it.id)).not.toContain('fresh-1');
+  });
+
   it("recording a routine drops today's plan so it is rebuilt around it", async () => {
     const plan = { date: '2026-03-10', items: [item('a')] };
     const { store } = await loadStore({ [PLAN_KEY]: JSON.stringify(plan) });

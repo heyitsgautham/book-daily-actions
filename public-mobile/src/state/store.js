@@ -90,7 +90,15 @@ export function getRoutine() {
 export function setRoutine(transcript) {
   const r = { date: todayISO(), transcript: String(transcript || '').trim() };
   localStorage.setItem(ROUTINE_KEY, JSON.stringify(r));
-  localStorage.removeItem(PLAN_KEY); // re-generate plan for today
+  // Today's plan is rebuilt around the new routine, but the actions carried
+  // over from yesterday stay in it. A plan from an earlier day is left for
+  // getPlanShell to carry from and log.
+  const plan = loadPlan();
+  if (plan && plan.date === todayISO()) {
+    const carried = (plan.items || []).filter((it) => it.carried);
+    if (carried.length) localStorage.setItem(PLAN_KEY, JSON.stringify({ ...plan, items: carried }));
+    else localStorage.removeItem(PLAN_KEY);
+  }
   emit();
   return r;
 }
