@@ -40,7 +40,10 @@ class GeminiClient(
     }
 
     companion object {
-        const val GEN_MODEL = "gemini-2.0-flash"
+        // Same model as the Capacitor app. Its thinking is switched off on
+        // every call (NO_THINKING), or it spends the maxOutputTokens budget
+        // before writing any visible text.
+        const val GEN_MODEL = "gemini-2.5-flash"
 
         // Must match the model and size the seed books were embedded with
         // (assets/seeds/manifest.json), or query and passage vectors live in
@@ -91,7 +94,11 @@ class GeminiClient(
         if (key.isEmpty()) return Result.Err(ErrorCode.MISSING_KEY, "Add a Gemini API key in Profile.")
         val req = GenerateRequest(
             contents = listOf(ContentBlock(parts = listOf(Part(text = prompt)))),
-            generationConfig = GenerationConfig(temperature = temperature, maxOutputTokens = maxTokens)
+            generationConfig = GenerationConfig(
+                temperature = temperature,
+                maxOutputTokens = maxTokens,
+                thinkingConfig = NO_THINKING
+            )
         )
         return runCatching {
             val resp = http.post("$baseUrl/v1beta/models/$GEN_MODEL:generateContent?key=$key") {
@@ -114,7 +121,8 @@ class GeminiClient(
                 temperature = temperature,
                 maxOutputTokens = maxTokens,
                 responseMimeType = "application/json",
-                responseSchema = schema
+                responseSchema = schema,
+                thinkingConfig = NO_THINKING
             )
         )
         return runCatching {
@@ -167,8 +175,14 @@ private data class GenerationConfig(
     val temperature: Double? = null,
     val maxOutputTokens: Int? = null,
     val responseMimeType: String? = null,
-    val responseSchema: JsonElement? = null
+    val responseSchema: JsonElement? = null,
+    val thinkingConfig: ThinkingConfig? = null
 )
+
+@Serializable
+private data class ThinkingConfig(val thinkingBudget: Int)
+
+private val NO_THINKING = ThinkingConfig(thinkingBudget = 0)
 
 @Serializable
 private data class ContentBlock(val parts: List<Part>, val role: String? = null)
