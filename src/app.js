@@ -187,7 +187,21 @@ export function createApp({
       fs.rm(req.file.path, { force: true }, () => {});
     }
   };
-  app.post('/api/books', countUpload, upload.single('pdf'), addBook);
+  // busboy reports a truncated or garbled multipart body as a plain Error with
+  // no code, such as "Unexpected end of form". That is the client's fault, so
+  // it becomes a 400. Disk errors while saving the file carry a code and stay 500s.
+  const receivePdf = upload.single('pdf');
+  /** @type {import('express').RequestHandler} */
+  const parseUpload = (req, res, next) => {
+    receivePdf(req, res, (/** @type {any} */ err) => {
+      if (err && !(err instanceof multer.MulterError) && !err.code && !err.status) {
+        err.status = 400;
+        err.message = `Malformed upload: ${err.message}`;
+      }
+      next(err);
+    });
+  };
+  app.post('/api/books', countUpload, parseUpload, addBook);
 
   app.get('/api/books', (req, res) => {
     res.json(store.load());
@@ -239,7 +253,9 @@ export function createApp({
       const error =
         err.code === 'LIMIT_FILE_SIZE'
           ? `PDF is larger than ${Math.floor(maxUploadBytes / (1024 * 1024))} MB`
-          : err.message;
+          : err.code === 'LIMIT_UNEXPECTED_FILE'
+            ? 'Send the PDF in a form field named "pdf"'
+            : err.message;
       return res.status(status).json({ error });
     }
     if (err.type === 'entity.parse.failed') {

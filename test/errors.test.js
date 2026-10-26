@@ -84,7 +84,47 @@ describe('error responses', () => {
       .post('/api/books')
       .attach('file', Buffer.from('%PDF-1.4'), 'x.pdf');
     expect(res.status).toBe(400);
-    expect(res.body).toEqual({ error: 'Unexpected field' });
+    expect(res.body).toEqual({ error: 'Send the PDF in a form field named "pdf"' });
+  });
+
+  it('answers 400 for a multipart body cut off before its final boundary', async () => {
+    // CVE-2025-7338: multer before 2.0.2 crashed the whole process on this body.
+    ctx = makeTestApp();
+    const body = [
+      '------FormBoundary',
+      'Content-Disposition: form-data; name="pdf"; filename=""',
+      'Content-Type: application/octet-stream',
+      '',
+      '',
+      '------FormBoundar',
+    ].join('\r\n');
+    const res = await request(ctx.app)
+      .post('/api/books')
+      .set('Content-Type', 'multipart/form-data; boundary=----FormBoundary')
+      .send(body);
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: 'Malformed upload: Unexpected end of form' });
+    const health = await request(ctx.app).get('/healthz');
+    expect(health.status).toBe(200);
+  });
+
+  it('answers 400 for a file part with an empty field name', async () => {
+    // CVE-2025-47935 family: empty field names crashed multer before 2.0.1.
+    ctx = makeTestApp();
+    const body = [
+      '--b',
+      'Content-Disposition: form-data; name=""; filename="a.pdf"',
+      'Content-Type: application/pdf',
+      '',
+      '%PDF-1.4',
+      '--b--',
+      '',
+    ].join('\r\n');
+    const res = await request(ctx.app)
+      .post('/api/books')
+      .set('Content-Type', 'multipart/form-data; boundary=b')
+      .send(body);
+    expect(res.status).toBe(400);
   });
 
   it('returns 400 for a malformed JSON body', async () => {
