@@ -4,14 +4,21 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.ktlint)
 }
 
 // Every resolved configuration is pinned in app/gradle.lockfile, so a build
 // fails instead of silently picking up a different transitive version.
 // After changing a dependency, run:
-//   ./gradlew :app:dependencies :app:testDebugUnitTest :app:assembleDebug --write-locks
+//   ./gradlew :app:dependencies :app:ktlintCheck :app:testDebugUnitTest :app:assembleDebug --write-locks
 dependencyLocking {
     lockAllConfigurations()
+}
+
+// Style rules live in .editorconfig at the repo root.
+ktlint {
+    version.set(libs.versions.ktlint.cli.get())
+    android.set(true)
 }
 
 android {
