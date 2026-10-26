@@ -15,6 +15,8 @@ const envSchema = z.object({
   LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
   DATA_DIR: z.string().min(1).optional(),
   UPLOAD_DIR: z.string().min(1).optional(),
+  // Parsing a PDF holds the event loop, so uploads are capped per client.
+  UPLOADS_PER_MINUTE: z.coerce.number().int().min(1).max(1000).default(10),
 });
 
 export function loadConfig(env = process.env, root = process.cwd()) {
@@ -25,12 +27,13 @@ export function loadConfig(env = process.env, root = process.cwd()) {
     const problems = result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
     throw new Error(`Invalid environment: ${problems}`);
   }
-  const { PORT, HOST, LOG_LEVEL, DATA_DIR, UPLOAD_DIR } = result.data;
+  const { PORT, HOST, LOG_LEVEL, DATA_DIR, UPLOAD_DIR, UPLOADS_PER_MINUTE } = result.data;
   return {
     port: PORT,
     host: HOST,
     logLevel: LOG_LEVEL,
     dataFile: path.resolve(root, DATA_DIR ?? 'data', 'books.json'),
     uploadDir: path.resolve(root, UPLOAD_DIR ?? 'uploads'),
+    uploadsPerMinute: UPLOADS_PER_MINUTE,
   };
 }

@@ -52,6 +52,7 @@ Each one is optional, and a bad value stops startup with a message naming it.
 | `LOG_LEVEL` | `info` | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent` |
 | `DATA_DIR` | `data` | Folder holding `books.json` |
 | `UPLOAD_DIR` | `uploads` | Folder for PDFs while they parse, emptied after each upload |
+| `UPLOADS_PER_MINUTE` | `10` | PDF uploads one client may start per minute, 1 to 1000, past which it gets 429 |
 | `TZ` | the machine's zone | IANA zone such as `Asia/Kolkata`, whose midnight starts a new day for today's pick and tried dates |
 
 Node itself reads `TZ`, so leave it unset rather than empty, since an empty `TZ` means UTC.
@@ -128,7 +129,7 @@ A 500 body also includes `requestId`, so a user can quote it when reporting a fa
 | GET | `/api/today` | Today's pick, rotating by day of year, or `null` on an empty shelf |
 | GET | `/api/stats` | Counts of books, actions, tried actions, sessions and active days |
 
-`POST /api/books` answers 400 for a missing file, a file under a field other than `pdf`, a truncated multipart body or a title over 300 characters, 413 for a PDF over 50 MB, 415 for a file without a `%PDF-` header, and 422 for a damaged or password-protected PDF or one whose text has no usable sentences.
+`POST /api/books` answers 400 for a missing file, a file under a field other than `pdf`, a truncated multipart body or a title over 300 characters, 413 for a PDF over 50 MB, 415 for a file without a `%PDF-` header, 422 for a damaged or password-protected PDF or one whose text has no usable sentences, and 429 once a client has started `UPLOADS_PER_MINUTE` uploads in the last minute.
 
 ## Observability
 

@@ -12,6 +12,7 @@ describe('loadConfig', () => {
       logLevel: 'info',
       dataFile: path.join(ROOT, 'data', 'books.json'),
       uploadDir: path.join(ROOT, 'uploads'),
+      uploadsPerMinute: 10,
     });
   });
 
@@ -23,6 +24,7 @@ describe('loadConfig', () => {
         LOG_LEVEL: 'debug',
         DATA_DIR: '/var/lib/dailypage',
         UPLOAD_DIR: 'tmp/uploads',
+        UPLOADS_PER_MINUTE: '3',
       },
       ROOT,
     );
@@ -32,6 +34,7 @@ describe('loadConfig', () => {
       logLevel: 'debug',
       dataFile: '/var/lib/dailypage/books.json',
       uploadDir: path.join(ROOT, 'tmp', 'uploads'),
+      uploadsPerMinute: 3,
     });
   });
 
@@ -50,6 +53,10 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ PORT: 'eighty', LOG_LEVEL: 'loud' }, ROOT)).toThrow(
       /Invalid environment: PORT: .*; LOG_LEVEL: /,
     );
+  });
+
+  it('rejects an upload limit below one', () => {
+    expect(() => loadConfig({ UPLOADS_PER_MINUTE: '0' }, ROOT)).toThrow(/UPLOADS_PER_MINUTE/);
   });
 
   it('rejects a port outside the TCP range', () => {

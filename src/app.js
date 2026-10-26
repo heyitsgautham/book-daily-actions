@@ -5,6 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import multer from 'multer';
 import { pinoHttp } from 'pino-http';
@@ -68,6 +69,7 @@ export function requestId(req, res) {
  * @property {() => Date} [now]
  * @property {import('pino').Logger} [logger]
  * @property {number} [maxUploadBytes]
+ * @property {number} [uploadsPerMinute] PDF uploads one client may start per minute
  * @property {import('./types.js').Metrics} [metrics]
  */
 
@@ -83,6 +85,7 @@ export function createApp({
   now = () => new Date(),
   logger = createLogger({ level: 'silent' }),
   maxUploadBytes = MAX_UPLOAD_BYTES,
+  uploadsPerMinute = 10,
   metrics = createMetrics(),
 }) {
   fs.mkdirSync(uploadDir, { recursive: true });
@@ -201,7 +204,20 @@ export function createApp({
       next(err);
     });
   };
-  app.post('/api/books', countUpload, parseUpload, addBook);
+  // Each upload is parsed in-process, so a client looping on POST /api/books
+  // would starve every other request. The limit runs before multer, so a
+  // refused upload is never written to disk.
+  const uploadLimit = rateLimit({
+    windowMs: 60_000,
+    limit: uploadsPerMinute,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler: (req, res) => {
+      req.log.warn({ limit: uploadsPerMinute }, 'upload rate limit hit');
+      res.status(429).json({ error: 'Too many uploads. Wait a minute and try again.' });
+    },
+  });
+  app.post('/api/books', countUpload, uploadLimit, parseUpload, addBook);
 
   app.get('/api/books', (req, res) => {
     res.json(store.load());

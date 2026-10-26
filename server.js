@@ -22,6 +22,7 @@ logCrashes(logger);
 const app = createApp({
   store: createBookStore(config.dataFile),
   uploadDir: config.uploadDir,
+  uploadsPerMinute: config.uploadsPerMinute,
   staticDir: path.join(ROOT, 'public'),
   logger,
   metrics: createMetrics({ processMetrics: true }),

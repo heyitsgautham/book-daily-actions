@@ -12,6 +12,7 @@ You should hear back within a week.
 |---|---|---|
 | Request input | zod schemas check upload fields and the tried body, and a PDF must start with `%PDF-` in its first 1024 bytes | `src/validation.js` |
 | Uploads | multer caps a PDF at 50 MB, and the server deletes the temporary file after every upload, whatever the outcome | `src/app.js` |
+| Upload rate | each client may start `UPLOADS_PER_MINUTE` uploads a minute, 10 by default, and gets 429 past that before anything is written to disk | `src/app.js` |
 | Malformed uploads | a garbled multipart body or a damaged PDF answers 400 or 422 instead of crashing the process | `src/app.js`, `src/pdf.js` |
 | PDF parsing | the bundled pdf.js runs with `isEvalSupported` off, so it never compiles PDF content into code | `src/pdf.js` |
 | Browser | helmet sends a Content-Security-Policy that allows scripts only from the server, plus `nosniff`, `frame-ancestors 'none'` and `no-referrer` | `src/app.js` |

@@ -256,3 +256,27 @@ describe('request ids', () => {
     expect(lines.find((l) => l.msg === 'unhandled error').req.id).toBe('trace-1');
   });
 });
+
+describe('upload rate limit', () => {
+  it('answers 429 once a client passes its uploads per minute, before saving the file', async () => {
+    const { logger, lines } = captureLogger();
+    ctx = makeTestApp({ uploadsPerMinute: 2, logger });
+    const send = () =>
+      request(ctx.app).post('/api/books').attach('pdf', Buffer.from('not a pdf'), 'x.pdf');
+    expect((await send()).status).toBe(415);
+    expect((await send()).status).toBe(415);
+    const limited = await send();
+    expect(limited.status).toBe(429);
+    expect(limited.body).toEqual({ error: 'Too many uploads. Wait a minute and try again.' });
+    expect(limited.headers['ratelimit-policy']).toMatch(/^"2-in-1min"; q=2; w=60/);
+    expect(fs.readdirSync(ctx.uploadDir)).toEqual([]);
+    expect(lines.find((l) => l.msg === 'upload rate limit hit')).toMatchObject({ limit: 2 });
+  });
+
+  it('leaves the read-only API alone', async () => {
+    ctx = makeTestApp({ uploadsPerMinute: 1 });
+    for (let i = 0; i < 5; i++) {
+      expect((await request(ctx.app).get('/api/books')).status).toBe(200);
+    }
+  });
+});
