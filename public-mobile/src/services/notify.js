@@ -2,6 +2,8 @@
 // Config { enabled, time:"HH:MM" } persisted in localStorage.
 // Uses @capacitor/local-notifications via the runtime bridge — no backend.
 
+import { getActionsPerDay } from './actionsPerDay.js';
+
 const CFG_KEY = 'dailypage:notify:v1';
 const NOTIF_ID = 1001;
 
@@ -57,7 +59,7 @@ async function applyNotify(requestIfNeeded) {
       {
         id: NOTIF_ID,
         title: "Today's page is ready",
-        body: 'Five small actions from your books. Open when you wake.',
+        body: `${getActionsPerDay()} small actions from your books. Open when you wake.`,
         schedule: { on: { hour, minute }, allowWhileIdle: true },
       },
     ],

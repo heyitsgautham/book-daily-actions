@@ -131,7 +131,7 @@ export function ProfileScreen() {
 
       <section class="prof-card">
         <div class="prof-eyebrow">ABOUT</div>
-        <p class="prof-about">DailyPage indexes the books on your shelf and pulls five tiny actions every morning, grounded in real passages, shaped by how your day looks.</p>
+        <p class="prof-about">DailyPage indexes the books on your shelf and pulls ${apd} tiny actions every morning, grounded in real passages, shaped by how your day looks.</p>
         <p class="prof-about prof-about-muted">PDFs stay on device. Only the routine you dictate + retrieved passages are sent to Gemini for generation.</p>
       </section>
     `;

@@ -13,26 +13,24 @@ import { fetchCoverUrl, resolveStoredCover } from '../services/covers.js';
 import { listSeeds, loadSeed } from '../services/seeds.js';
 import { updateWidget, drainWidgetDoneQueue } from '../services/widget.js';
 import { localDay } from '../services/util.js';
+import {
+  ACTIONS_PER_DAY_RANGE,
+  getActionsPerDay,
+  saveActionsPerDay,
+} from '../services/actionsPerDay.js';
+import { rescheduleNotify } from '../services/notify.js';
 
 const PLAN_KEY = 'dailypage:plan:v2';
 const ROUTINE_KEY = 'dailypage:routine:v2';
-const COUNT_KEY = 'dailypage:actions-per-day:v1';
-const COUNT_MIN = 3,
-  COUNT_MAX = 10,
-  COUNT_DEFAULT = 5;
+export { ACTIONS_PER_DAY_RANGE, getActionsPerDay };
 
-export function getActionsPerDay() {
-  const n = parseInt(localStorage.getItem(COUNT_KEY), 10);
-  if (Number.isFinite(n) && n >= COUNT_MIN && n <= COUNT_MAX) return n;
-  return COUNT_DEFAULT;
-}
+// The morning notification names the count, so re-arm it with the new text.
 export function setActionsPerDay(n) {
-  const v = Math.min(COUNT_MAX, Math.max(COUNT_MIN, parseInt(n, 10) || COUNT_DEFAULT));
-  localStorage.setItem(COUNT_KEY, String(v));
+  const v = saveActionsPerDay(n);
   emit();
+  rescheduleNotify();
   return v;
 }
-export const ACTIONS_PER_DAY_RANGE = { min: COUNT_MIN, max: COUNT_MAX, default: COUNT_DEFAULT };
 
 const listeners = new Set();
 let books = loadBooks();

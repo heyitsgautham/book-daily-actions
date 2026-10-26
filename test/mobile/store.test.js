@@ -27,6 +27,7 @@ vi.mock('../../public-mobile/src/services/covers.js', () => ({
   resolveStoredCover: (_title, coverUrl) => coverUrl,
   fetchCoverUrl: vi.fn(async () => ''),
 }));
+vi.mock('../../public-mobile/src/services/notify.js', () => ({ rescheduleNotify: vi.fn() }));
 vi.mock('../../public-mobile/src/services/seeds.js', () => ({
   listSeeds: vi.fn(),
   loadSeed: vi.fn(),
@@ -348,5 +349,16 @@ describe('getStats', () => {
       [PLAN_KEY]: JSON.stringify(today),
     });
     expect(store.getStats()).toMatchObject({ done: 4, skipped: 0, postponed: 2 });
+  });
+});
+
+describe('setActionsPerDay', () => {
+  it('clamps the count and re-arms the notification that names it', async () => {
+    const { store } = await loadStore();
+    const notify = await import(`${SERVICES}/notify.js`);
+    expect(store.setActionsPerDay('42')).toBe(10);
+    expect(store.getActionsPerDay()).toBe(10);
+    expect(store.setActionsPerDay('1')).toBe(3);
+    expect(notify.rescheduleNotify).toHaveBeenCalledTimes(2);
   });
 });
