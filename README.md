@@ -89,14 +89,17 @@ cd kotlin-app
 ./gradlew :app:testDebugUnitTest
 ```
 
-## Lint and format
+## Lint, typecheck and format
 
 ```bash
 npm run lint          # ESLint, zero warnings allowed
+npm run typecheck     # tsc in strict mode over server.js and src/, using JSDoc types
 npm run format:check  # Prettier check
 npm run format        # Prettier write
 ```
 
+The server is plain JavaScript with JSDoc annotations.
+`jsconfig.json` turns on `checkJs` and `strict`, `src/types.d.ts` holds the shared shapes such as `Book` and `Action`, and `types/` declares the one untyped dependency, pdf-parse.
 Prettier owns the JavaScript.
 Markdown, HTML and CSS are formatted by hand.
 
@@ -146,6 +149,7 @@ src/
   validation.js        zod schemas for request bodies, PDF signature check
   logger.js            pino logger
   metrics.js           prom-client registry, request and upload counters
+  types.d.ts           Book, Action, BookStore and other shapes the JSDoc refers to
   pdf.js               pdf-parse wrapper
   extract.js           action sentence scoring and title guessing
   books.js             book creation, tried toggling, today's pick, stats

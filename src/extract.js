@@ -74,6 +74,7 @@ const ACTION_PHRASES = [
 // Sentences must score at least this much to count as an action.
 const MIN_SCORE = 5;
 
+/** @param {string} t */
 export function cleanText(t) {
   return (
     t
@@ -88,6 +89,7 @@ export function cleanText(t) {
   );
 }
 
+/** @param {string} text */
 export function splitSentences(text) {
   // naive sentence split on . ! ? followed by space/newline + capital
   const flat = text.replace(/\n+/g, ' ');
@@ -95,6 +97,7 @@ export function splitSentences(text) {
   return raw.map((s) => s.trim()).filter((s) => s.length > 30 && s.length < 280);
 }
 
+/** @param {string} s */
 export function scoreSentence(s) {
   const lower = s.toLowerCase();
   let score = 0;
@@ -112,6 +115,10 @@ export function scoreSentence(s) {
 
 // Share of long words (5+ letters) the two sentences have in common,
 // relative to the shorter one. 0 means no overlap, 1 means a subset.
+/**
+ * @param {string} a
+ * @param {string} b
+ */
 export function similar(a, b) {
   const wa = new Set(
     a
@@ -131,6 +138,7 @@ export function similar(a, b) {
   return overlap / Math.min(wa.size, wb.size);
 }
 
+/** @param {string} s */
 export function toImperative(s) {
   // Light rewrite: strip leading conjunctions, capitalize
   let out = s.replace(/^(and|but|so|then|also|however|therefore|thus|moreover)[,\s]+/i, '');
@@ -140,6 +148,10 @@ export function toImperative(s) {
   return out;
 }
 
+/**
+ * @param {string} text
+ * @returns {string[]}
+ */
 export function extractActions(text) {
   const cleaned = cleanText(text);
   const sents = splitSentences(cleaned);
@@ -148,6 +160,7 @@ export function extractActions(text) {
     .filter((x) => x.score >= MIN_SCORE)
     .sort((a, b) => b.score - a.score);
 
+  /** @type {string[]} */
   const picked = [];
   for (const { s } of scored) {
     if (picked.length >= ACTION_COUNT) break;
@@ -174,6 +187,10 @@ export function extractActions(text) {
   return picked.slice(0, ACTION_COUNT).map(toImperative);
 }
 
+/**
+ * @param {string} filename
+ * @param {string} text
+ */
 export function guessTitle(filename, text) {
   const cleaned = cleanText(text)
     .slice(0, 800)

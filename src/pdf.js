@@ -6,6 +6,7 @@ import pdfParse from 'pdf-parse/lib/pdf-parse.js';
 // damaged or password-protected. That is a problem with the file, not the
 // server, so the API answers 422.
 export class PdfReadError extends Error {
+  /** @param {unknown} cause */
   constructor(cause) {
     super('Could not read this PDF. It may be damaged or password-protected.', { cause });
     this.name = 'PdfReadError';
@@ -19,6 +20,10 @@ export class PdfReadError extends Error {
 // shared pool, so their byteOffset is not 0. The pdf.js build inside pdf-parse
 // reads the underlying ArrayBuffer from the start and sees unrelated bytes,
 // failing with "bad XRef entry". Copying into a fresh Uint8Array avoids that.
+/**
+ * @param {Buffer} buf
+ * @returns {Promise<import('./types.js').ParsedPdf>}
+ */
 export async function parsePdfBuffer(buf) {
   try {
     return await pdfParse(new Uint8Array(buf));

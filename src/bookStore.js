@@ -8,6 +8,10 @@ import path from 'node:path';
 // refuses to treat that as an empty shelf, because the next save would then
 // overwrite every book in the file.
 export class ShelfReadError extends Error {
+  /**
+   * @param {string} file
+   * @param {unknown} [cause]
+   */
   constructor(file, cause) {
     super(`${path.basename(file)} is not a valid JSON array. Fix or move it, then retry.`, {
       cause,
@@ -18,6 +22,10 @@ export class ShelfReadError extends Error {
   }
 }
 
+/**
+ * @param {string} file
+ * @returns {import('./types.js').BookStore}
+ */
 export function createBookStore(file) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   if (!fs.existsSync(file)) fs.writeFileSync(file, '[]');
@@ -30,7 +38,7 @@ export function createBookStore(file) {
       try {
         books = JSON.parse(fs.readFileSync(file, 'utf-8'));
       } catch (err) {
-        if (err.code === 'ENOENT') return [];
+        if (/** @type {NodeJS.ErrnoException} */ (err).code === 'ENOENT') return [];
         throw new ShelfReadError(file, err);
       }
       if (!Array.isArray(books)) throw new ShelfReadError(file);

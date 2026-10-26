@@ -4,6 +4,10 @@
 
 import pino from 'pino';
 
+/**
+ * @param {{ level?: string, destination?: pino.DestinationStream }} [options]
+ * @returns {pino.Logger}
+ */
 export function createLogger({ level = 'info', destination } = {}) {
   return pino({ level, base: { service: 'dailypage' } }, destination);
 }

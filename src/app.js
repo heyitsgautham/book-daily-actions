@@ -27,6 +27,10 @@ export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 // id lines up with ours. Anything else gets a fresh UUID.
 const REQUEST_ID = /^[\w.:-]{1,128}$/;
 
+/**
+ * @param {import('node:http').IncomingMessage} req
+ * @param {import('node:http').ServerResponse} res
+ */
 export function requestId(req, res) {
   const incoming = req.headers['x-request-id'];
   const id = typeof incoming === 'string' && REQUEST_ID.test(incoming) ? incoming : randomUUID();
@@ -34,6 +38,22 @@ export function requestId(req, res) {
   return id;
 }
 
+/**
+ * @typedef {object} AppOptions
+ * @property {import('./types.js').BookStore} store
+ * @property {string} uploadDir
+ * @property {string} [staticDir] Folder served at /, omitted in tests
+ * @property {(buf: Buffer) => Promise<import('./types.js').ParsedPdf>} [parsePdf]
+ * @property {() => Date} [now]
+ * @property {import('pino').Logger} [logger]
+ * @property {number} [maxUploadBytes]
+ * @property {import('./types.js').Metrics} [metrics]
+ */
+
+/**
+ * @param {AppOptions} options
+ * @returns {import('express').Express}
+ */
 export function createApp({
   store,
   uploadDir,
@@ -90,6 +110,7 @@ export function createApp({
 
   // Counts every upload attempt once answered, including ones multer rejects
   // before the handler runs, such as a file over the size limit.
+  /** @type {import('express').RequestHandler} */
   const countUpload = (req, res, next) => {
     res.on('finish', () => {
       const status = res.statusCode;
@@ -98,7 +119,8 @@ export function createApp({
     next();
   };
 
-  app.post('/api/books', countUpload, upload.single('pdf'), async (req, res, next) => {
+  /** @type {import('express').RequestHandler} */
+  const addBook = async (req, res, next) => {
     if (!req.file) return res.status(400).json({ error: 'No PDF uploaded' });
     try {
       const fields = parseOrThrow(uploadFieldsSchema, req.body);
@@ -140,7 +162,8 @@ export function createApp({
       // The upload is only needed while parsing, whatever the outcome.
       fs.rm(req.file.path, { force: true }, () => {});
     }
-  });
+  };
+  app.post('/api/books', countUpload, upload.single('pdf'), addBook);
 
   app.get('/api/books', (req, res) => {
     res.json(store.load());
@@ -185,7 +208,8 @@ export function createApp({
 
   // Errors thrown or passed to next() by middleware end up here, so clients
   // always get JSON instead of Express's default HTML error page.
-  app.use((err, req, res, _next) => {
+  /** @type {import('express').ErrorRequestHandler} */
+  const sendError = (err, req, res, _next) => {
     if (err instanceof multer.MulterError) {
       const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
       const error =
@@ -210,7 +234,8 @@ export function createApp({
     req.log.error({ err }, 'unhandled error');
     metrics.unhandledError();
     res.status(500).json({ error: 'Internal server error', requestId: req.id });
-  });
+  };
+  app.use(sendError);
 
   return app;
 }

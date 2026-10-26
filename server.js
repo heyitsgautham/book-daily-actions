@@ -11,7 +11,7 @@ let config;
 try {
   config = loadConfig(process.env, ROOT);
 } catch (err) {
-  console.error(err.message);
+  console.error(err instanceof Error ? err.message : err);
   process.exit(1);
 }
 
@@ -25,7 +25,8 @@ const app = createApp({
   metrics: createMetrics({ processMetrics: true }),
 });
 
-const server = app.listen(config.port, config.host, () => {
+// The options form lets an unset HOST mean every interface.
+const server = app.listen({ port: config.port, host: config.host }, () => {
   logger.info(
     { port: config.port, host: config.host ?? 'all interfaces', dataFile: config.dataFile },
     `DailyPage listening on http://localhost:${config.port}`,

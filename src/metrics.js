@@ -3,6 +3,10 @@
 
 import client from 'prom-client';
 
+/**
+ * @param {{ processMetrics?: boolean }} [options]
+ * @returns {import('./types.js').Metrics}
+ */
 export function createMetrics({ processMetrics = false } = {}) {
   const registry = new client.Registry();
   registry.setDefaultLabels({ service: 'dailypage' });
