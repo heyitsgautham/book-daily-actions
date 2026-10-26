@@ -43,3 +43,22 @@ export function shutdownHandler(server, logger, { exit = process.exit, graceMs =
     }, graceMs).unref();
   };
 }
+
+/**
+ * Logs an uncaught exception or unhandled rejection as one fatal JSON line,
+ * then exits 1. Without this Node prints a bare stack trace to stderr, which
+ * log shippers reading JSON lines drop or split.
+ *
+ * @param {import('pino').Logger} logger
+ * @param {{ proc?: NodeJS.EventEmitter, exit?: (code: number) => void }} [options]
+ */
+export function logCrashes(logger, { proc = process, exit = process.exit } = {}) {
+  proc.on('uncaughtException', (err) => {
+    logger.fatal({ err }, 'uncaught exception');
+    exit(1);
+  });
+  proc.on('unhandledRejection', (reason) => {
+    logger.fatal({ err: reason }, 'unhandled promise rejection');
+    exit(1);
+  });
+}

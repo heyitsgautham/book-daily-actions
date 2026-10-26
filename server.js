@@ -2,7 +2,7 @@ import path from 'node:path';
 import { createApp } from './src/app.js';
 import { createBookStore } from './src/bookStore.js';
 import { loadConfig } from './src/config.js';
-import { listen, shutdownHandler } from './src/lifecycle.js';
+import { listen, logCrashes, shutdownHandler } from './src/lifecycle.js';
 import { createLogger } from './src/logger.js';
 import { createMetrics } from './src/metrics.js';
 
@@ -17,6 +17,7 @@ try {
 }
 
 const logger = createLogger({ level: config.logLevel });
+logCrashes(logger);
 
 const app = createApp({
   store: createBookStore(config.dataFile),

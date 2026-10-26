@@ -1,7 +1,8 @@
+import { EventEmitter } from 'node:events';
 import net from 'node:net';
 import { Writable } from 'node:stream';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { listen, shutdownHandler } from '../src/lifecycle.js';
+import { listen, logCrashes, shutdownHandler } from '../src/lifecycle.js';
 import { createLogger } from '../src/logger.js';
 import { makeTestApp } from './helpers/tmpApp.js';
 
@@ -80,5 +81,35 @@ describe('shutdownHandler', () => {
     vi.advanceTimersByTime(500);
     expect(exit).toHaveBeenCalledWith(1);
     expect(lines.at(-1).msg).toBe('requests still open after the grace period, exiting');
+  });
+});
+
+describe('logCrashes', () => {
+  it('logs an uncaught exception as fatal JSON and exits 1', () => {
+    const { logger, lines } = quietLogger();
+    const proc = new EventEmitter();
+    const exit = vi.fn();
+    logCrashes(logger, { proc, exit });
+    proc.emit('uncaughtException', new Error('boom'));
+    expect(lines[0]).toMatchObject({
+      level: 60,
+      msg: 'uncaught exception',
+      err: { message: 'boom' },
+    });
+    expect(exit).toHaveBeenCalledWith(1);
+  });
+
+  it('logs an unhandled rejection the same way', () => {
+    const { logger, lines } = quietLogger();
+    const proc = new EventEmitter();
+    const exit = vi.fn();
+    logCrashes(logger, { proc, exit });
+    proc.emit('unhandledRejection', new Error('lost promise'));
+    expect(lines[0]).toMatchObject({
+      level: 60,
+      msg: 'unhandled promise rejection',
+      err: { message: 'lost promise' },
+    });
+    expect(exit).toHaveBeenCalledWith(1);
   });
 });
