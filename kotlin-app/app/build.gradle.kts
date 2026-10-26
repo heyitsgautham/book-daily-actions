@@ -41,7 +41,7 @@ kover {
         }
         variant("debug") {
             verify {
-                rule { minBound(60) }
+                rule { minBound(65) }
             }
         }
     }
